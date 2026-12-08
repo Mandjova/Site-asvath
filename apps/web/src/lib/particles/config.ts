@@ -1,0 +1,78 @@
+/** Variantes visuais das partículas (uma por identidade). Cores SEMPRE das paletas oficiais (design-tokens). */
+export type ParticleVariant = "corporate" | "grafica" | "farmacia" | "serralharia" | "rolote" | "higienizacao";
+export const PARTICLE_VARIANTS: readonly ParticleVariant[] = ["corporate", "grafica", "farmacia", "serralharia", "rolote", "higienizacao"];
+
+export type Palettes = typeof import("../../../../../packages/design-tokens/src/palettes").palettes;
+
+/** As paletas vêm de @asvath/design-tokens (injetadas: este módulo é puro e testável sem resolver o pacote). */
+export function paletteFor(v: ParticleVariant, palettes: Palettes): string[] {
+  switch (v) {
+    case "corporate": return [palettes.asvath.champagne, palettes.asvath.brancoQuente, palettes.asvath.cinzaMineral, palettes.asvath.champagne];
+    case "grafica": return [palettes.grafica.coral, palettes.grafica.amareloImpressao, palettes.grafica.papelNatural, palettes.grafica.coral];
+    case "farmacia": return [palettes.farmacia.verdeAgua, palettes.farmacia.verdeNevoa, palettes.farmacia.branco, palettes.farmacia.verdeAgua];
+    case "serralharia": return [palettes.serralharia.laranjaCobre, palettes.serralharia.metalEscovado, palettes.serralharia.cinzaClaro, palettes.serralharia.laranjaCobre];
+    case "rolote": return [palettes.rolote.ambar, palettes.rolote.creme, palettes.rolote.ambar, palettes.rolote.creme];
+    case "higienizacao": return [palettes.higienizacao.turquesaMineral, palettes.higienizacao.verdeNevoa, palettes.higienizacao.brancoPuro, palettes.higienizacao.turquesaMineral];
+  }
+}
+
+export type Backend = "webgpu" | "webgl2" | "canvas2d" | "static";
+export type Tier = "high" | "mid" | "low";
+
+export interface Capabilities {
+  reducedMotion: boolean;
+  saveData: boolean;
+  deviceMemory?: number;
+  cores?: number;
+  narrow: boolean;
+  hasWebGPU: boolean;
+  hasWebGL2: boolean;
+  hasCanvas2D: boolean;
+}
+
+/** Classe do dispositivo. «low» não executa partículas animadas (composição estática). */
+export function tierFor(c: Pick<Capabilities, "saveData" | "deviceMemory" | "cores" | "narrow">): Tier {
+  if (c.saveData || (c.deviceMemory !== undefined && c.deviceMemory <= 2) || (c.cores !== undefined && c.cores <= 2)) return "low";
+  if (c.narrow || (c.deviceMemory !== undefined && c.deviceMemory <= 4) || (c.cores !== undefined && c.cores <= 4)) return "mid";
+  return "high";
+}
+
+export const PARTICLE_COUNT: Record<Tier, number> = { high: 2400, mid: 1300, low: 0 };
+export const MAX_DPR: Record<Tier, number> = { high: 1.75, mid: 1.25, low: 1 };
+
+/** Cadeia: webgpu → webgl2 (mesmo TSL, WebGPURenderer com forceWebGL) → canvas2d → static. */
+export function pickBackend(c: Capabilities): Backend {
+  if (c.reducedMotion) return "static";
+  if (tierFor(c) === "low") return "static";
+  if (c.hasWebGPU) return "webgpu";
+  if (c.hasWebGL2) return "webgl2";
+  if (c.hasCanvas2D) return "canvas2d";
+  return "static";
+}
+
+/** Degradação em caso de falha em execução (contexto perdido, init falhou). */
+export function nextBackend(b: Backend): Backend {
+  return b === "webgpu" ? "webgl2" : b === "webgl2" ? "canvas2d" : "static";
+}
+
+/** Atraso até a montagem das partículas, para não correr por baixo da abertura de 5 s. */
+export function introDelayMs(introAttr: string | undefined): number {
+  if (introAttr === "skip") return 0;
+  if (introAttr === "lite") return 1500;
+  return 4300;
+}
+
+export type TslBackend = "webgpu" | "webgl2";
+
+/**
+ * Plano do renderer TSL para o backend PEDIDO pela cadeia de fallback.
+ * - webgl2: forceWebGL obrigatório; nunca se pede adaptador WebGPU.
+ * - webgpu: exige adaptador e só aceita o resultado webgpu. O WebGPURenderer do three recorre sozinho a WebGL 2 se o
+ *   backend WebGPU falhar (o construtor sobrescreve getFallback e não o podemos desligar); esse resultado é REJEITADO
+ *   para que a degradação seja sempre decidida pela nossa cadeia (webgpu → webgl2 com forceWebGL → canvas2d → static).
+ */
+export function tslPlan(requested: TslBackend): { forceWebGL: boolean; needsAdapter: boolean; accepts: TslBackend } {
+  return requested === "webgl2"
+    ? { forceWebGL: true, needsAdapter: false, accepts: "webgl2" }
+    : { forceWebGL: false, needsAdapter: true, accepts: "webgpu" };
+}

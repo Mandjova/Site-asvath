@@ -1,0 +1,85 @@
+/*
+ * Universos aprovados em D3-R1 (Farmácia, Serralharia, Rolote, Higienização Profissional): heros, composições e mosaico.
+ * Com intro.css e UnitArt.tsx, este é o único sítio que usa --farm-*, --serr-*, --rol-*, --hig-* diretamente.
+ */
+.u-hero { position: relative; overflow: hidden; padding: clamp(4rem, 9vw, 7rem) 0 clamp(3rem, 7vw, 5.5rem); border-bottom: 1px solid var(--line); min-height: min(46rem, calc(100svh - var(--header-h))); display: flex; align-items: center; }
+.u-hero-grid { position: relative; z-index: 1; display: grid; gap: 2.5rem; align-items: center; width: min(100% - 2.5rem, 76rem); }
+.u-copy { max-width: 40rem; position: relative; z-index: 2; }
+.u-name { margin-bottom: 1.5rem; }
+.u-art { position: relative; width: min(100%, 28rem); margin-inline: auto; }
+.art { width: 100%; height: auto; }
+@media (min-width: 56rem) {
+  .u-hero-grid { grid-template-columns: 1.05fr 0.95fr; }
+  .u-art { justify-self: end; width: 100%; max-width: 32rem; }
+}
+
+/* Entradas das composições (uma vez) */
+.float { transform-box: fill-box; transform-origin: center; animation: u-in 900ms var(--ease) both; }
+.float-2 { animation-delay: 120ms; } .float-3 { animation-delay: 240ms; }
+@keyframes u-in { from { opacity: 0; transform: scale(0.88) translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Farmácia: suave e circular */
+.u-farmacia .u-name { font-weight: 400; letter-spacing: -0.02em; }
+
+/* Serralharia: técnica, angular, maiúsculas */
+.u-serralharia .u-name { text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; font-size: clamp(2rem, 5vw, 4.4rem); }
+.u-serralharia::after { content: ""; position: absolute; inset: 0 0 0 52%; background: var(--serr-metal); opacity: 0.12; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); pointer-events: none; }
+.plate-in { transform-box: fill-box; transform-origin: center; animation: u-in 800ms var(--ease) 200ms both; }
+.draw path { stroke-dasharray: 520; animation: u-draw 1400ms ease-out 300ms both; }
+@keyframes u-draw { from { stroke-dashoffset: 520; } to { stroke-dashoffset: 0; } }
+
+/* Rolote: expressivo, tipografia enorme em itálico sobre as massas */
+.u-rolote .u-name { font-style: italic; font-weight: 500; font-size: clamp(3.6rem, 12vw, 9.5rem); line-height: 0.88; }
+.spin-slow { transform-box: fill-box; transform-origin: center; animation: u-in 900ms var(--ease) both; }
+@media (min-width: 56rem) { .u-rolote .u-art { margin-left: -16%; } }
+
+/* Higienização: fluida (ondas contínuas, ondulações e gotas) */
+.u-higienizacao .u-name { font-weight: 500; font-size: clamp(2.3rem, 6.6vw, 5.2rem); line-height: 1; }
+.wave { animation: u-wave 14s linear infinite; }
+.wave-2 { animation-duration: 19s; animation-direction: reverse; } .wave-3 { animation-duration: 24s; }
+@keyframes u-wave { from { transform: translateX(0); } to { transform: translateX(300px); } }
+.ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: u-ripple 2800ms ease-out 3 both; }
+.ripple-2 { animation-delay: 700ms; } .ripple-3 { animation-delay: 1400ms; }
+@keyframes u-ripple { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+.drop { transform-box: fill-box; transform-origin: center; animation: u-drop 1100ms var(--ease) both; }
+.drop-2 { animation-delay: 200ms; } .drop-3 { animation-delay: 380ms; }
+@keyframes u-drop { from { opacity: 0; transform: translateY(-26px) scale(0.8); } to { opacity: 1; transform: none; } }
+
+/* Conteúdo por publicar */
+.pending-list { display: grid; }
+.pending-row { display: grid; gap: 0.4rem 2rem; align-items: baseline; padding: 1.4rem 0; border-top: 1px solid var(--line); }
+.pending-list li:last-child .pending-row { border-bottom: 1px solid var(--line); }
+.pending-row p { margin: 0; }
+.pending-tag { justify-self: start; font-family: var(--font-mono-stack); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; padding: 0.3rem 0.7rem; border: 1px dashed currentColor; }
+@media (min-width: 48rem) { .pending-row { grid-template-columns: 0.9fr 1.4fr auto; } }
+
+/* Mosaico de universos */
+.unit-tiles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); }
+.tile-wrap { display: flex; height: 100%; }
+.unit-tile { position: relative; display: flex; flex-direction: column; gap: 0.7rem; width: 100%; min-height: 17rem; padding: 1.6rem; overflow: hidden; border: 1px solid var(--line); transition: transform 0.4s var(--ease); }
+.unit-tile:hover { transform: translateY(-4px); }
+.unit-tile > * { position: relative; z-index: 1; }
+.unit-tile::before { content: ""; position: absolute; z-index: 0; right: -12%; bottom: -14%; width: 52%; aspect-ratio: 1; }
+.tile-farmacia::before { background: var(--farm-verde-agua); border-radius: 50%; box-shadow: 0 0 0 1.4rem rgba(120, 185, 165, 0.18); }
+.tile-serralharia::before { background: var(--serr-cobre); clip-path: polygon(30% 0, 100% 12%, 88% 100%, 0 78%); }
+.tile-rolote::before { background: var(--rol-ambar); border-radius: 62% 38% 46% 54% / 55% 62% 38% 45%; width: 58%; }
+.tile-higienizacao::before { background: var(--hig-turquesa); border-radius: 50% 50% 0 0 / 100% 100% 0 0; width: 70%; aspect-ratio: 2 / 1; right: -6%; bottom: -2%; }
+.tile-name { margin-top: 0.2rem; }
+.tile-note { max-width: 16rem; }
+.unit-tile .arrow-link { margin-top: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .float, .plate-in, .spin-slow, .drop, .ripple { animation: none; opacity: 1; transform: none; }
+  .ripple { opacity: 0; }
+  .draw path { animation: none; stroke-dasharray: none; }
+  .wave { animation: none; }
+}
+.tiles-head { margin: 3rem 0 1.25rem; }
+.tiles-head .eyebrow { margin: 0; }
+
+/* Higienização: as ondas assentam na base do hero e fundem-se nas laterais (sem aresta de bloco) */
+.u-higienizacao .u-art {
+  align-self: end; margin-bottom: calc(-1 * clamp(3rem, 7vw, 5.5rem));
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+}

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+# NUNCA versionar: contém coordenadas bancárias (pendência P8)
+catalogo.pdf
+# Ficheiros-fonte internos/confidenciais (ficha, NIF, etc.)
+/assets-source/

@@ -1,0 +1,4 @@
+/* Transição por fragmentação (components/PageTransitions.tsx). Cores via tokens definidos inline; nunca bloqueia. */
+.pt-overlay { position: fixed; inset: 0; z-index: 250; display: grid; pointer-events: none; overflow: hidden; }
+.pt-tile { margin: -0.5px; will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) { .pt-overlay { display: none; } }

@@ -1,0 +1,45 @@
+/* Formulário integrado (D15). Estados de erro sem cores fora da paleta: espessura, texto e prefixo. */
+.form { display: grid; gap: 1.5rem; }
+.form-title { margin-bottom: 0.25rem; }
+.form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.form fieldset:disabled { opacity: 0.75; }
+.fields { display: grid; gap: 1.25rem; }
+.field { display: grid; gap: 0.4rem; }
+.field-pair { display: grid; gap: 1.25rem; }
+@media (min-width: 40rem) { .field-pair { grid-template-columns: 1fr 1fr; } }
+.field label { font-weight: 700; font-size: 0.98rem; }
+.req { font-weight: 400; font-size: 0.85rem; }
+.hint { font-size: 0.88rem; margin: 0; }
+.field input, .field select, .field textarea {
+  width: 100%; min-height: 3rem; padding: 0.75rem 0.9rem;
+  background: transparent; border: 1.5px solid var(--fg); border-radius: 0;
+  transition: box-shadow 0.2s ease;
+}
+.field textarea { min-height: 8rem; resize: vertical; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field[data-invalid="true"] input, .field[data-invalid="true"] select, .field[data-invalid="true"] textarea { border-width: 3px; padding: calc(0.75rem - 1.5px) calc(0.9rem - 1.5px); }
+.error { font-weight: 700; font-size: 0.92rem; margin: 0; }
+.error::before { content: "Erro: "; }
+
+.modality { display: grid; gap: 0.75rem; }
+.modality legend { font-weight: 700; margin-bottom: 0.75rem; padding: 0; }
+.modality-grid { display: grid; gap: 0.75rem; }
+@media (min-width: 40rem) { .modality-grid { grid-template-columns: 1fr 1fr; } }
+.modality-option { position: relative; display: grid; gap: 0.25rem; padding: 1rem 1.1rem; border: 1.5px solid var(--fg); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.modality-option input { position: absolute; opacity: 0; pointer-events: none; }
+.mo-title { font-weight: 700; }
+.mo-desc { font-size: 0.9rem; }
+.modality-option:hover { background: rgba(16, 16, 16, 0.06); }
+.modality-option:has(input:checked) { background: var(--fg); color: var(--bg); }
+.modality-option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.notice { border-left: 4px solid var(--accent); background: rgba(16, 16, 16, 0.05); padding: 0.9rem 1.1rem; font-size: 0.95rem; }
+.error-summary { border: 2px solid var(--fg); padding: 1rem 1.2rem; background: rgba(16, 16, 16, 0.05); }
+.error-summary p { font-weight: 700; }
+.error-summary ul { margin-top: 0.4rem; list-style: disc; padding-left: 1.2rem; }
+.form-actions { display: flex; gap: 1rem; }
+.form-result { border: 1.5px solid var(--fg); padding: 1.25rem 1.4rem; display: grid; gap: 0.7rem; }
+.form-result-warn { border-style: dashed; }
+.form-result-err { border-width: 3px; }
+.form-result-ok { border-style: double; border-width: 4px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

@@ -1,0 +1,3375 @@
+{
+ "out": {
+  "totalLinks": 461,
+  "uniqueHrefs": 24,
+  "byKind": {
+   "hash": 2,
+   "interno": 16,
+   "tel": 2,
+   "externo": 3,
+   "mailto": 1
+  },
+  "tel": [
+   "tel:+244947908720",
+   "tel:+244930744474"
+  ],
+  "mailto": [
+   "mailto:asvathcosta15@gmail.com"
+  ],
+  "externos": [
+   "https://wa.me/244947908720",
+   "https://maps.app.goo.gl/xCM4varkosCs9vML9",
+   "https://www.google.com/maps/dir/?api=1&destination=-15.203038,12.154146"
+  ],
+  "hashBroken": [],
+  "internos": [
+   "200 /",
+   "200 /sobre",
+   "200 /grafica",
+   "200 /vinil",
+   "200 /farmacia",
+   "200 /serralharia",
+   "200 /rolote",
+   "200 /higienizacao",
+   "200 /areas",
+   "200 /portfolio",
+   "200 /contactos",
+   "200 /contactos?modalidade=orcamento",
+   "200 /contactos",
+   "200 /contactos?modalidade=orcamento&servico=grafica",
+   "200 /contactos?modalidade=orcamento&servico=vinil",
+   "200 /grafica"
+  ],
+  "internosNaoOK": [],
+  "ctas": {
+   "/": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/sobre": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/areas": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/grafica": [
+    "/contactos?modalidade=orcamento#formulario",
+    "/contactos?modalidade=orcamento&servico=grafica#formulario"
+   ],
+   "/vinil": [
+    "/contactos?modalidade=orcamento#formulario",
+    "/contactos?modalidade=orcamento&servico=vinil#formulario"
+   ],
+   "/higienizacao": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/rolote": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/serralharia": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/farmacia": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/contactos": [
+    "/contactos?modalidade=orcamento#formulario"
+   ],
+   "/portfolio": [
+    "/contactos?modalidade=orcamento#formulario"
+   ]
+  },
+  "linksRolote": [
+   "/rolote|RoloteInformação em preparação.",
+   "/rolote|Rolote",
+   "/rolote|Ver a área"
+  ],
+  "GET /rolote": {
+   "status": 200,
+   "type": "basic",
+   "len": 60078,
+   "sample": ""
+  },
+  "GET /restaurante": {
+   "status": 404,
+   "type": "basic",
+   "len": 26367,
+   "sample": ""
+  },
+  "GET /robots.txt": {
+   "status": 200,
+   "type": "basic",
+   "len": 83,
+   "sample": "User-Agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: http://localhost:3000/sitemap.xml\n"
+  },
+  "GET /sitemap.xml": {
+   "status": 200,
+   "type": "basic",
+   "len": 703,
+   "sample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url>\n<loc>http://localhost:3000</loc>\n</url>\n<url>\n<loc>http://localhost:3000/sobre</loc>\n</url>\n<url>\n<loc>http://localhost:3000/areas</loc>\n</url>\n<url>\n<loc>http://localhost:3000/grafica</loc>\n</url>\n<url>\n<loc>http://localhost:3000/vinil</loc>\n</url>\n<url>\n<loc>http://localhost:3000/farmacia</loc>\n</url>\n<url>\n<loc>http://localhost:3000/serralharia</loc>\n</url>\n<url>\n<loc>http://localhost:3000/rolote</loc>\n</url>\n<url>\n<loc>http://localhost:3000/higienizacao</loc>\n</url>\n<url>\n<loc>http://l"
+  },
+  "GET /pagina-inexistente": {
+   "status": 404,
+   "type": "basic",
+   "len": 26367,
+   "sample": ""
+  },
+  "page404": {
+   "h1": "Página não encontrada.",
+   "links": [
+    "/|Voltar ao início"
+   ],
+   "hasHeaderFooter": true
+  }
+ },
+ "links": {
+  "/": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/areas",
+    "text": "Ver as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/sobre",
+    "text": "Conhecer a ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Ver a Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/vinil",
+    "text": "Ver aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/farmacia",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/serralharia",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/rolote",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos#como-chegar",
+    "text": "Como chegar",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": false
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/sobre": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Ver a Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/vinil",
+    "text": "Ver aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/areas": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Ver a Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/vinil",
+    "text": "Ver aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/farmacia",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/serralharia",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/rolote",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Ver a área",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/grafica": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento&servico=grafica#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "#precos",
+    "text": "Ver preços",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos?modalidade=orcamento&servico=grafica#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos?modalidade=orcamento&servico=grafica#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/vinil": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento&servico=vinil#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica#precos",
+    "text": "Ver preços dos materiais",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos?modalidade=orcamento&servico=vinil#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/higienizacao": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/areas",
+    "text": "Todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos#como-chegar",
+    "text": "Como chegar",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/rolote": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/areas",
+    "text": "Todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos#como-chegar",
+    "text": "Como chegar",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/serralharia": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/areas",
+    "text": "Todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos#como-chegar",
+    "text": "Como chegar",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/farmacia": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/areas",
+    "text": "Todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos#como-chegar",
+    "text": "Como chegar",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/contactos",
+    "text": "Falar connosco",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/contactos": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": false
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "https://maps.app.goo.gl/xCM4varkosCs9vML9",
+    "text": "Abrir no mapa",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": false
+   },
+   {
+    "href": "https://www.google.com/maps/dir/?api=1&destination=-15.203038,12.154146",
+    "text": "Traçar rota",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ],
+  "/portfolio": [
+   {
+    "href": "#conteudo",
+    "text": "Saltar para o conteúdo",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/",
+    "text": "ASVATH",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "GráficaImpressão e materiais promocionai",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinilPersonalização de viat",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "FarmáciaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "SerralhariaInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "RoloteInformação em preparação.",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização ProfissionalInformação em p",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/areas",
+    "text": "Ver todas as áreas",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/",
+    "text": "Início",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos?modalidade=orcamento#formulario",
+    "text": "Pedir orçamento",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": false
+   },
+   {
+    "href": "/grafica",
+    "text": "Gráfica",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/vinil",
+    "text": "Aplicação de vinil",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/farmacia",
+    "text": "Farmácia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/serralharia",
+    "text": "Serralharia",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/rolote",
+    "text": "Rolote",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/higienizacao",
+    "text": "Higienização Profissional",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/sobre",
+    "text": "Sobre",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/portfolio",
+    "text": "Portefólio",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "/contactos",
+    "text": "Contactos",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244947908720",
+    "text": "+244 947 908 720",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "tel:+244930744474",
+    "text": "+244 930 744 474",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   },
+   {
+    "href": "https://wa.me/244947908720",
+    "text": "WhatsApp +244 947 908 720",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "inNav": true
+   },
+   {
+    "href": "mailto:asvathcosta15@gmail.com",
+    "text": "asvathcosta15@gmail.com",
+    "target": "",
+    "rel": "",
+    "inNav": true
+   }
+  ]
+ }
+}

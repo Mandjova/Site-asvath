@@ -1,0 +1,8 @@
+import lighthouse from "/tmp/lh/node_modules/lighthouse/core/index.js"; import puppeteer from "puppeteer-core"; import chromium from "@sparticuz/chromium";
+const b = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, "--remote-debugging-port=9333", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], headless: "shell" });
+const out = {};
+for (const [name, url, form] of [["home-mobile", "http://localhost:3100/", "mobile"], ["home-desktop", "http://localhost:3100/", "desktop"], ["contactos-mobile", "http://localhost:3100/contactos", "mobile"]]) {
+  try { const r = await lighthouse(url, { port: 9333, output: "json", logLevel: "error", formFactor: form, screenEmulation: form === "desktop" ? { mobile: false, width: 1350, height: 940, deviceScaleFactor: 1, disabled: false } : undefined, onlyCategories: ["performance", "accessibility", "best-practices", "seo"] });
+    const c = r.lhr.categories, a = r.lhr.audits; out[name] = { perf: Math.round(c.performance.score * 100), a11y: Math.round(c.accessibility.score * 100), bp: Math.round(c["best-practices"].score * 100), seo: Math.round(c.seo.score * 100), LCP: a["largest-contentful-paint"].displayValue, CLS: a["cumulative-layout-shift"].displayValue, TBT: a["total-blocking-time"].displayValue, FCP: a["first-contentful-paint"].displayValue, failed: Object.values(a).filter((x) => x.score !== null && x.score < 0.9 && x.scoreDisplayMode === "binary").map((x) => x.id).slice(0, 8) }; }
+  catch (e) { out[name] = "ERRO " + String(e).slice(0, 160); } }
+console.log(JSON.stringify(out, null, 1)); await b.close(); process.exit(0);

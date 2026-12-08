@@ -1,0 +1,6 @@
+import { launch, openPage, BASE, sleep } from "./lib.mjs";
+const browser = await launch();
+for (const route of ["/farmacia", "/", "/contactos", "/sobre", "/grafica"]) { const { page } = await openPage(browser, { w: 1440, h: 900, js: false, skipIntro: true }); await page.goto(BASE + route, { waitUntil: "load" }); await sleep(2500);
+  const r = await page.evaluate(() => { const h = document.querySelector("h1"); const hid = h?.closest("[hidden]"); const main = document.querySelector("main"); const r = h?.getBoundingClientRect(); return { h1: h?.textContent.trim().slice(0, 24), inHidden: hid ? `${hid.tagName}#${hid.id}` : null, h1Rect: r ? `${Math.round(r.width)}x${Math.round(r.height)}` : null, mainChildren: main ? [...main.children].map((c) => c.tagName + (c.id ? "#" + c.id : "") + (c.hidden ? "[hidden]" : "") + (c.className ? "." + String(c.className).slice(0, 14) : "")).join(" ") : null, loadingVisible: !!document.querySelector(".loading") && getComputedStyle(document.querySelector(".loading")).display !== "none", bodyTextLen: document.body.innerText.length }; });
+  console.log("SEM JS", route, JSON.stringify(r)); if (route === "/farmacia") await page.screenshot({ path: "/tmp/audit/shots/EVID-nojs-farmacia-1440.jpg", type: "jpeg", quality: 60 }); await page.close(); }
+await browser.close();

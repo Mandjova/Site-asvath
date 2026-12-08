@@ -1,0 +1,101 @@
+/*
+ * Tokens de cor oficiais (HEX inalteráveis). Identidades: ASVATH, Gráfica e (D3-R1) Farmácia, Serralharia, Rolote e Higienização.
+ * Farmácia, Serralharia e Rolote existem só em palettes.ts (uso futuro).
+ *
+ * Regras de contraste verificadas (ver contrast.test.ts):
+ *  - texto normal em escuro: branco quente (16,7:1), champagne (7,8:1), coral sobre tinta (4,9:1)
+ *  - texto normal em claro: carvão / tinta (≥ 15:1)
+ *  - champagne sobre branco quente = 2,1:1 → apenas decorativo, nunca texto
+ *  - coral sobre papel natural = 3,2:1 → apenas texto grande (≥ 24px) ou gráficos
+ *  - cinza mineral = 4,1:1 → apenas texto grande
+ * As linhas (--line) usam transparência e são decorativas.
+ */
+:root {
+  --asv-carvao: #101010;
+  --asv-champagne: #C6A15B;
+  --asv-branco-quente: #F4F0E7;
+  --asv-cinza-mineral: #77746D;
+
+  --grafica-tinta: #171717;
+  --grafica-coral: #F04B35;
+  --grafica-amarelo-impressao: #F2C94D;
+  --grafica-papel-natural: #F5F1E8;
+
+  /* Identidades dos restantes universos (D3-R1, 03/12/2026): páginas próprias aprovadas, sem conteúdo comercial
+     não validado. Usadas apenas em styles/intro.css e styles/units.css (verify:site). */
+  --farm-verde-profundo: #123B35;
+  --farm-verde-agua: #78B9A5;
+  --farm-verde-nevoa: #E9F2ED;
+  --farm-branco: #FFFFFF;
+  --serr-grafite: #20252B;
+  --serr-cobre: #D77931;
+  --serr-metal: #9CA5AC;
+  --serr-cinza-claro: #E8E7E2;
+  --rol-tomate: #6D1E21;
+  --rol-ambar: #F0A62B;
+  --rol-creme: #F5E6C7;
+  --rol-castanho: #25201C;
+  --hig-azul: #123B4A;
+  --hig-turquesa: #39AAA8;
+  --hig-nevoa: #DDF1EE;
+  --hig-branco: #FFFFFF;
+}
+
+/* Temas de secção: --bg/--fg texto e fundo; --accent realce; --btn-* botão primário */
+[data-theme="dark"] {
+  --bg: var(--asv-carvao);
+  --fg: var(--asv-branco-quente);
+  --accent: var(--asv-champagne);
+  --accent-2: var(--asv-champagne);
+  --btn-bg: var(--asv-champagne);
+  --btn-fg: var(--asv-carvao);
+  --focus: var(--asv-champagne);
+  --line: rgba(244, 240, 231, 0.18);
+  --large-muted: var(--asv-cinza-mineral);
+}
+[data-theme="light"] {
+  --bg: var(--asv-branco-quente);
+  --fg: var(--asv-carvao);
+  --accent: var(--asv-champagne); /* decorativo */
+  --accent-2: var(--asv-champagne);
+  --btn-bg: var(--asv-carvao);
+  --btn-fg: var(--asv-branco-quente);
+  --focus: var(--asv-carvao);
+  --line: rgba(16, 16, 16, 0.18);
+  --large-muted: var(--asv-cinza-mineral);
+}
+[data-theme="grafica-dark"] {
+  --bg: var(--grafica-tinta);
+  --fg: var(--grafica-papel-natural);
+  --accent: var(--grafica-coral);
+  --accent-2: var(--grafica-amarelo-impressao);
+  --btn-bg: var(--grafica-coral);
+  --btn-fg: var(--grafica-tinta);
+  --focus: var(--grafica-amarelo-impressao);
+  --line: rgba(245, 241, 232, 0.2);
+  --large-muted: var(--asv-cinza-mineral);
+}
+[data-theme="grafica-light"] {
+  --bg: var(--grafica-papel-natural);
+  --fg: var(--grafica-tinta);
+  --accent: var(--grafica-coral); /* só texto grande ou gráficos */
+  --accent-2: var(--grafica-amarelo-impressao);
+  --btn-bg: var(--grafica-tinta);
+  --btn-fg: var(--grafica-papel-natural);
+  --focus: var(--grafica-tinta);
+  --line: rgba(23, 23, 23, 0.2);
+  --large-muted: var(--asv-cinza-mineral);
+}
+
+/* Universos aprovados em D3-R1: Farmácia, Serralharia, Rolote, Higienização Profissional.
+   Contrastes verificados em contrast.test.ts. Regras específicas:
+   - Higienização: turquesa sobre azul = 4,3:1 → só texto grande/gráficos; botão usa verde névoa sobre azul.
+   - Serralharia: cobre sobre cinza claro = 2,5:1 → só decorativo. Farmácia: verde água sobre névoa = 2,0:1 → só decorativo. */
+[data-theme="farmacia-dark"] { --bg: var(--farm-verde-profundo); --fg: var(--farm-branco); --accent: var(--farm-verde-agua); --accent-2: var(--farm-verde-nevoa); --btn-bg: var(--farm-verde-agua); --btn-fg: var(--farm-verde-profundo); --focus: var(--farm-verde-nevoa); --line: rgba(255, 255, 255, 0.22); --large-muted: var(--farm-verde-agua); }
+[data-theme="farmacia-light"] { --bg: var(--farm-verde-nevoa); --fg: var(--farm-verde-profundo); --accent: var(--farm-verde-agua); --accent-2: var(--farm-verde-agua); --btn-bg: var(--farm-verde-profundo); --btn-fg: var(--farm-branco); --focus: var(--farm-verde-profundo); --line: rgba(18, 59, 53, 0.22); --large-muted: var(--farm-verde-profundo); }
+[data-theme="serralharia-dark"] { --bg: var(--serr-grafite); --fg: var(--serr-cinza-claro); --accent: var(--serr-cobre); --accent-2: var(--serr-metal); --btn-bg: var(--serr-cobre); --btn-fg: var(--serr-grafite); --focus: var(--serr-cobre); --line: rgba(232, 231, 226, 0.2); --large-muted: var(--serr-metal); }
+[data-theme="serralharia-light"] { --bg: var(--serr-cinza-claro); --fg: var(--serr-grafite); --accent: var(--serr-cobre); --accent-2: var(--serr-metal); --btn-bg: var(--serr-grafite); --btn-fg: var(--serr-cinza-claro); --focus: var(--serr-grafite); --line: rgba(32, 37, 43, 0.22); --large-muted: var(--serr-grafite); }
+[data-theme="rolote-dark"] { --bg: var(--rol-castanho); --fg: var(--rol-creme); --accent: var(--rol-ambar); --accent-2: var(--rol-ambar); --btn-bg: var(--rol-ambar); --btn-fg: var(--rol-castanho); --focus: var(--rol-ambar); --line: rgba(245, 230, 199, 0.2); --large-muted: var(--rol-ambar); }
+[data-theme="rolote-light"] { --bg: var(--rol-creme); --fg: var(--rol-castanho); --accent: var(--rol-tomate); --accent-2: var(--rol-ambar); --btn-bg: var(--rol-tomate); --btn-fg: var(--rol-creme); --focus: var(--rol-tomate); --line: rgba(37, 32, 28, 0.22); --large-muted: var(--rol-tomate); }
+[data-theme="higienizacao-dark"] { --bg: var(--hig-azul); --fg: var(--hig-branco); --accent: var(--hig-turquesa); --accent-2: var(--hig-nevoa); --btn-bg: var(--hig-nevoa); --btn-fg: var(--hig-azul); --focus: var(--hig-nevoa); --line: rgba(255, 255, 255, 0.22); --large-muted: var(--hig-nevoa); }
+[data-theme="higienizacao-light"] { --bg: var(--hig-nevoa); --fg: var(--hig-azul); --accent: var(--hig-turquesa); --accent-2: var(--hig-turquesa); --btn-bg: var(--hig-azul); --btn-fg: var(--hig-branco); --focus: var(--hig-azul); --line: rgba(18, 59, 74, 0.22); --large-muted: var(--hig-azul); }

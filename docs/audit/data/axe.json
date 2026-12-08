@@ -1,0 +1,154 @@
+{
+ "/@1440": {
+  "v": [],
+  "passes": 43,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/sobre@1440": {
+  "v": [],
+  "passes": 43,
+  "incomplete": []
+ },
+ "/areas@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/grafica@1440": {
+  "v": [],
+  "passes": 46,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/vinil@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/higienizacao@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/rolote@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/serralharia@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/farmacia@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/contactos@1440": {
+  "v": [],
+  "passes": 46,
+  "incomplete": []
+ },
+ "/portfolio@1440": {
+  "v": [],
+  "passes": 41,
+  "incomplete": []
+ },
+ "/pagina-inexistente@1440": {
+  "v": [],
+  "passes": 40,
+  "incomplete": []
+ },
+ "/@390": {
+  "v": [],
+  "passes": 43,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/sobre@390": {
+  "v": [],
+  "passes": 43,
+  "incomplete": []
+ },
+ "/areas@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/grafica@390": {
+  "v": [],
+  "passes": 46,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/vinil@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/higienizacao@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/rolote@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/serralharia@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/farmacia@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": [
+   "color-contrast"
+  ]
+ },
+ "/contactos@390": {
+  "v": [],
+  "passes": 46,
+  "incomplete": []
+ },
+ "/portfolio@390": {
+  "v": [],
+  "passes": 41,
+  "incomplete": []
+ },
+ "/pagina-inexistente@390": {
+  "v": [],
+  "passes": 40,
+  "incomplete": []
+ }
+}
