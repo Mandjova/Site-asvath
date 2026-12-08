@@ -36,3 +36,10 @@ Aprovada pelo responsável pelo projeto, na atualização formal do âmbito da F
 3. Partículas: TSL só em vertex (sem compute) para correr igual em WebGPU e WebGL 2; Canvas 2D e SVG como fallbacks; nenhuma cor fora das paletas oficiais.
 4. `"type": "module"` em `apps/web` e `packages/design-tokens` para eliminar `MODULE_TYPELESS_PACKAGE_JSON`.
 5. Fase 2 continua **aberta**; a Fase 3 não foi iniciada.
+
+
+## D5 — Fase 3 autorizada e base oficial (08/12/2026)
+1. O proprietário autorizou formalmente o início da Fase 3 e indicou como base oficial `ASVATH-SITE-fase2-auditoria-final.zip`.
+2. Ponto de recuperação: tag `fase-2-base-validada`; trabalho em branch `fase-3`. O ZIP não tinha `.git`: a reconciliação com o repositório remoto é uma pendência.
+3. Sem novas dependências nesta etapa. Pendente de instalação com rede (decisão 15): driver PostgreSQL `pg`. Hash de palavras-passe: `node:crypto` scrypt (Argon2id não verificado no runtime de desenvolvimento).
+4. Preços permanecem em código; sem faturação, catálogos nem anexos. Estados de submissão: os propostos em `apps/admin/src/lib/model.ts` (P16 por aprovar).
