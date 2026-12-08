@@ -82,3 +82,12 @@ h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.9rem; }
   .detail-grid .wide { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; } }
+
+/* Fase 3: login e filtros por ligação (mesmo aspecto dos controlos existentes) */
+.login { max-width: 28rem; margin-inline: auto; }
+.login-form { grid-template-columns: 1fr; }
+.tab[aria-current="true"] { background: var(--asv-carvao); color: var(--asv-branco-quente); }
+a.tab { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+a.tab[aria-current="true"] { color: var(--asv-branco-quente); }
+.pager { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+.status-form { display: grid; gap: 0.75rem; margin-top: 1rem; }

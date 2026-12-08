@@ -15,7 +15,19 @@ const quick = [
   { href: "/inbox?categoria=orcamentos", label: "Pedidos de orçamento" },
 ] as const;
 
-export function AdminShell({ children }: { children: ReactNode }) {
+const roleLabel = { ADMIN: "Administrador", OPERATOR: "Operador", READER: "Leitor" } as const;
+
+export function AdminShell({
+  children,
+  user,
+  csrf,
+  logoutAction,
+}: {
+  children: ReactNode;
+  user: { name: string; role: keyof typeof roleLabel };
+  csrf: string;
+  logoutAction: (formData: FormData) => void | Promise<void>;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -63,8 +75,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {open ? "Fechar menu" : "Menu"}
           </button>
           <p className="preview-banner" role="note">
-            Pré-visualização da interface · sem autenticação · sem dados reais
+            {user.name} · {roleLabel[user.role]}
           </p>
+          <form action={logoutAction}>
+            <input type="hidden" name="csrf" value={csrf} />
+            <button type="submit" className="tab">Terminar sessão</button>
+          </form>
         </header>
         <main id="conteudo" tabIndex={-1}>
           {children}
