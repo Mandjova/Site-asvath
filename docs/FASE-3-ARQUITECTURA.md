@@ -16,8 +16,8 @@ POST /api/submissions  (app/api/submissions/route.ts, runtime nodejs)
 - Logs: só eventos e códigos técnicos (nenhum dado pessoal).
 - Sem `ANTISPAM_SECRET` o endpoint responde 503 (sem segredo por omissão).
 
-## Autenticação (`apps/admin/src/lib/server/auth`) — primitivas
-`password.ts` (scrypt, política 12–128, hash dummy anti-enumeração), `session.ts` (token 256 bits, só hash SHA-256, expiração por inactividade/absoluta, CSRF por HMAC, cookies `__Host-`/HttpOnly/SameSite=Strict/Secure), `permissions.ts` (ADMIN/OPERATOR/READER). **Ainda não ligadas a rotas** (login, middleware, painel: próxima etapa).
+## Autenticação e painel (`apps/admin`)
+Ver `FASE-3-AUTENTICACAO.md`. Serviço (`lib/server/auth/service.ts`), cola Next (`lib/server/context.ts`, `middleware.ts`), páginas reais (dashboard, caixa de entrada, detalhe) com o markup e CSS existentes; mudança de estado por função SQL + auditoria. Notificações: outbox SQL + worker (`scripts/worker`), sem fornecedor de email.
 
 ## Base de dados
 Ver `docs/FASE-3-BASE-DE-DADOS.md`.
