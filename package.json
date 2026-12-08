@@ -18,7 +18,7 @@
     "check": "pnpm verify && pnpm verify:site && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
-    "test": "pnpm -r --if-present test",
+    "test": "pnpm -r --if-present test && node --test \"scripts/**/*.test.ts\" \"db/tests/*.test.ts\"",
     "verify:site": "node scripts/verify-site.mjs"
   },
   "devDependencies": {
