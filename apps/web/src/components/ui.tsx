@@ -6,7 +6,7 @@ import { Reveal } from "./Reveal";
 export type Theme =
   | "dark" | "light" | "grafica-dark" | "grafica-light"
   | "farmacia-dark" | "farmacia-light" | "serralharia-dark" | "serralharia-light"
-  | "rolote-dark" | "rolote-light" | "higienizacao-dark" | "higienizacao-light";
+  | "restaurante-dark" | "restaurante-light" | "higienizacao-dark" | "higienizacao-light";
 
 export const rise = (i: number): CSSProperties => ({ ["--i" as string]: i }) as CSSProperties;
 

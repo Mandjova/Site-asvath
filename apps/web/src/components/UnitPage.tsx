@@ -11,7 +11,7 @@ import type { UnitId } from "@/lib/units";
 const arts: Record<UnitId, () => React.ReactNode> = {
   farmacia: () => <FarmaciaArt />,
   serralharia: () => <SerralhariaArt />,
-  rolote: () => <RoloteArt />,
+  restaurante: () => <RoloteArt />,
   higienizacao: () => <HigienizacaoArt />,
 };
 

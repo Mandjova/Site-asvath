@@ -48,6 +48,13 @@ function shape(variant: ParticleVariant, count: number, r: () => number): Point[
       while (pts.length < count) { const a = r() * TAU, d = Math.sqrt(r()); push(Math.cos(a) * d * 0.95, Math.sin(a) * d * 0.95, 0.4); }
       break;
     }
+    case "vinil": // película: folha rectangular com o canto inferior direito a descolar (as partículas do canto são maiores)
+      // COMPOSIÇÃO PROVISÓRIA: nenhuma página usa esta variante hoje (/vinil usa "grafica"); substituir pelo layout original do Vinil, se existir.
+      for (let i = 0; i < count; i++) {
+        const x = (r() * 2 - 1) * 0.8, y = (r() * 2 - 1) * 0.65;
+        push(x, y, x + y > 0.55 ? 0.9 : 0.4 + r() * 0.4);
+      }
+      break;
     case "farmacia": // órbitas suaves inclinadas
       for (let i = 0; i < count; i++) {
         const k = i % 3, a = r() * TAU, rx = 0.55 + k * 0.18, ry = 0.28 + k * 0.1, tilt = (k - 1) * 0.55;
@@ -64,7 +71,7 @@ function shape(variant: ParticleVariant, count: number, r: () => number): Point[
         else push(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.6 + r() * 0.4);
       }
       break;
-    case "rolote": // sol de raios radiais, comprimentos irregulares
+    case "restaurante": // sol de raios radiais, comprimentos irregulares
       for (let i = 0; i < count; i++) {
         const ray = Math.floor(r() * 24), a = (ray / 24) * TAU, len = 0.25 + r() * (ray % 2 ? 0.45 : 0.7);
         push(Math.cos(a) * len, Math.sin(a) * len, 0.5 + r() * 0.5);
@@ -81,7 +88,7 @@ function shape(variant: ParticleVariant, count: number, r: () => number): Point[
   return pts.slice(0, count);
 }
 
-const VARIANT_SEED: Record<ParticleVariant, number> = { corporate: 11, grafica: 23, farmacia: 37, serralharia: 41, rolote: 53, higienizacao: 67 };
+const VARIANT_SEED: Record<ParticleVariant, number> = { corporate: 11, grafica: 23, vinil: 29, farmacia: 37, serralharia: 41, restaurante: 53, higienizacao: 67 };
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export function buildLayout(variant: ParticleVariant, count: number): Layout {

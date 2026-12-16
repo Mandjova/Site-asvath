@@ -1,6 +1,6 @@
 /** Variantes visuais das partículas (uma por identidade). Cores SEMPRE das paletas oficiais (design-tokens). */
-export type ParticleVariant = "corporate" | "grafica" | "farmacia" | "serralharia" | "rolote" | "higienizacao";
-export const PARTICLE_VARIANTS: readonly ParticleVariant[] = ["corporate", "grafica", "farmacia", "serralharia", "rolote", "higienizacao"];
+export type ParticleVariant = "corporate" | "grafica" | "vinil" | "farmacia" | "serralharia" | "restaurante" | "higienizacao";
+export const PARTICLE_VARIANTS: readonly ParticleVariant[] = ["corporate", "grafica", "vinil", "farmacia", "serralharia", "restaurante", "higienizacao"];
 
 export type Palettes = typeof import("../../../../../packages/design-tokens/src/palettes").palettes;
 
@@ -9,9 +9,12 @@ export function paletteFor(v: ParticleVariant, palettes: Palettes): string[] {
   switch (v) {
     case "corporate": return [palettes.asvath.champagne, palettes.asvath.brancoQuente, palettes.asvath.cinzaMineral, palettes.asvath.champagne];
     case "grafica": return [palettes.grafica.coral, palettes.grafica.amareloImpressao, palettes.grafica.papelNatural, palettes.grafica.coral];
+    // Vinil: mesmas cores que a página /vinil já usa hoje (paleta da Gráfica); sem cores novas.
+    case "vinil": return [palettes.grafica.coral, palettes.grafica.amareloImpressao, palettes.grafica.papelNatural, palettes.grafica.coral];
     case "farmacia": return [palettes.farmacia.verdeAgua, palettes.farmacia.verdeNevoa, palettes.farmacia.branco, palettes.farmacia.verdeAgua];
     case "serralharia": return [palettes.serralharia.laranjaCobre, palettes.serralharia.metalEscovado, palettes.serralharia.cinzaClaro, palettes.serralharia.laranjaCobre];
-    case "rolote": return [palettes.rolote.ambar, palettes.rolote.creme, palettes.rolote.ambar, palettes.rolote.creme];
+    // Restaurante: valores cromaticos da paleta oficial (chave `rolote` em design-tokens, HEX inalterados).
+    case "restaurante": return [palettes.rolote.ambar, palettes.rolote.creme, palettes.rolote.ambar, palettes.rolote.creme];
     case "higienizacao": return [palettes.higienizacao.turquesaMineral, palettes.higienizacao.verdeNevoa, palettes.higienizacao.brancoPuro, palettes.higienizacao.turquesaMineral];
   }
 }

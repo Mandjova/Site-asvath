@@ -1,5 +1,5 @@
 /*
- * Universos aprovados em D3-R1 (Farmácia, Serralharia, Rolote, Higienização Profissional): heros, composições e mosaico.
+ * Universos aprovados em D3-R1 (Farmácia, Serralharia, Restaurante, Higienização Profissional): heros, composições e mosaico.
  * Com intro.css e UnitArt.tsx, este é o único sítio que usa --farm-*, --serr-*, --rol-*, --hig-* diretamente.
  */
 .u-hero { position: relative; overflow: hidden; padding: clamp(4rem, 9vw, 7rem) 0 clamp(3rem, 7vw, 5.5rem); border-bottom: 1px solid var(--line); min-height: min(46rem, calc(100svh - var(--header-h))); display: flex; align-items: center; }
@@ -28,10 +28,10 @@
 .draw path { stroke-dasharray: 520; animation: u-draw 1400ms ease-out 300ms both; }
 @keyframes u-draw { from { stroke-dashoffset: 520; } to { stroke-dashoffset: 0; } }
 
-/* Rolote: expressivo, tipografia enorme em itálico sobre as massas */
-.u-rolote .u-name { font-style: italic; font-weight: 500; font-size: clamp(3.6rem, 12vw, 9.5rem); line-height: 0.88; }
+/* Restaurante: expressivo, tipografia enorme em itálico sobre as massas */
+.u-restaurante .u-name { font-style: italic; font-weight: 500; font-size: clamp(3.6rem, 12vw, 9.5rem); line-height: 0.88; }
 .spin-slow { transform-box: fill-box; transform-origin: center; animation: u-in 900ms var(--ease) both; }
-@media (min-width: 56rem) { .u-rolote .u-art { margin-left: -16%; } }
+@media (min-width: 56rem) { .u-restaurante .u-art { margin-left: -16%; } }
 
 /* Higienização: fluida (ondas contínuas, ondulações e gotas) */
 .u-higienizacao .u-name { font-weight: 500; font-size: clamp(2.3rem, 6.6vw, 5.2rem); line-height: 1; }
@@ -62,7 +62,7 @@
 .unit-tile::before { content: ""; position: absolute; z-index: 0; right: -12%; bottom: -14%; width: 52%; aspect-ratio: 1; }
 .tile-farmacia::before { background: var(--farm-verde-agua); border-radius: 50%; box-shadow: 0 0 0 1.4rem rgba(120, 185, 165, 0.18); }
 .tile-serralharia::before { background: var(--serr-cobre); clip-path: polygon(30% 0, 100% 12%, 88% 100%, 0 78%); }
-.tile-rolote::before { background: var(--rol-ambar); border-radius: 62% 38% 46% 54% / 55% 62% 38% 45%; width: 58%; }
+.tile-restaurante::before { background: var(--rol-ambar); border-radius: 62% 38% 46% 54% / 55% 62% 38% 45%; width: 58%; }
 .tile-higienizacao::before { background: var(--hig-turquesa); border-radius: 50% 50% 0 0 / 100% 100% 0 0; width: 70%; aspect-ratio: 2 / 1; right: -6%; bottom: -2%; }
 .tile-name { margin-top: 0.2rem; }
 .tile-note { max-width: 16rem; }

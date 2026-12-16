@@ -1,0 +1,10 @@
+ASVATH - versao final (otimizacao de desempenho + correccao do build)
+
+1) Extraia este zip POR CIMA da pasta do projecto (a que tem apps/, packages/, scripts/), mantendo os caminhos, e aceite substituir.
+2) APAGUE estes 2 ficheiros (um zip nao consegue apagar ficheiros; se ficarem, o build volta a falhar):
+     apps/web/src/app/rolote/page.tsx          (e a pasta apps/web/src/app/rolote, ja vazia)
+     apps/web/src/components/ReplayIntro.tsx
+3) Faca commit e push. O Netlify volta a compilar.
+
+Este zip inclui TUDO (o zip anterior "asvath-perf-ficheiros-alterados" ja nao e preciso).
+Verificado: tsc sem erros, testes 81/81, `next build` compila, /rolote redirecciona 308 para /restaurante.

@@ -15,7 +15,7 @@ const web = join(root, "apps/web"), admin = join(root, "apps/admin");
 console.log("Rotas e links internos (web)");
 const pageFiles = walk(join(web, "src/app")).filter((f) => /page\.tsx$/.test(f));
 const routes = new Set(pageFiles.map((f) => "/" + relative(join(web, "src/app"), dirname(f)).replace(/\\/g, "/")).map((r) => (r === "/." ? "/" : r)));
-check(["/", "/sobre", "/areas", "/grafica", "/vinil", "/farmacia", "/serralharia", "/rolote", "/higienizacao", "/portfolio", "/contactos"].every((r) => routes.has(r)), `rotas obrigatórias presentes (${[...routes].join(", ")})`);
+check(["/", "/sobre", "/areas", "/grafica", "/vinil", "/farmacia", "/serralharia", "/restaurante", "/higienizacao", "/portfolio", "/contactos"].every((r) => routes.has(r)), `rotas obrigatórias presentes (${[...routes].join(", ")})`);
 const srcFiles = walk(join(web, "src")).filter((f) => /\.(tsx?|ts)$/.test(f) && !/\.test\./.test(f));
 const hrefs = new Set();
 for (const f of srcFiles) {
@@ -62,7 +62,7 @@ const text = allSrc.map(read).join("\n");
 const NIF = new RegExp("50011" + "25664"); // construído por partes para não gravar o NIF no repositório
 check(!NIF.test(text), "sem NIF");
 check(!/\bIBAN\b|\bNIB\b|coordenadas banc/i.test(text.replace(/dados banc[^\n]*/gi, "")), "sem dados bancários");
-const unitFiles = ["src/lib/units.ts", "src/components/UnitPage.tsx", "src/components/UnitTiles.tsx", "src/components/UnitArt.tsx", ...["farmacia", "serralharia", "rolote", "higienizacao"].map((u) => `src/app/${u}/page.tsx`)].map((f) => join(web, f));
+const unitFiles = ["src/lib/units.ts", "src/components/UnitPage.tsx", "src/components/UnitTiles.tsx", "src/components/UnitArt.tsx", ...["farmacia", "serralharia", "restaurante", "higienizacao"].map((u) => `src/app/${u}/page.tsx`)].map((f) => join(web, f));
 check(unitFiles.every(existsSync), "quatro páginas de universos e componentes presentes (D3-R1)");
 const unitText = unitFiles.filter(existsSync).map(read).join("\n");
 check(!/\d[\d.,]*\s*(Kz|AOA|€|\$)/.test(unitText), "páginas dos universos sem preços");

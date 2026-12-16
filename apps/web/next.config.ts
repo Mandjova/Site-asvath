@@ -25,6 +25,10 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@asvath/design-tokens"],
+  // «Rolote» deixou de ser um universo: o Restaurante é o serviço aprovado. Redirecção permanente (308).
+  async redirects() {
+    return [{ source: "/rolote", destination: "/restaurante", permanent: true }];
+  },
   async headers() {
     return [
       {

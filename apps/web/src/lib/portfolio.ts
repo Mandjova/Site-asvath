@@ -7,7 +7,7 @@
 export interface PortfolioItem {
   id: string;
   title: string;
-  area: "grafica" | "vinil" | "farmacia" | "serralharia" | "rolote" | "higienizacao";
+  area: "grafica" | "vinil" | "farmacia" | "serralharia" | "restaurante" | "higienizacao";
   image: { src: string; alt: string; width: number; height: number };
   caption?: string;
 }

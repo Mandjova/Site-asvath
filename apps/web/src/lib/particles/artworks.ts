@@ -1,5 +1,10 @@
 import type { ParticleVariant } from "./config";
 
+/** Exaustividade explícita: se for acrescentada uma variante sem desenho, o TypeScript falha aqui e, em runtime, lança. */
+function assertNever(x: never): never {
+  throw new Error(`artworkSvg: variante sem composição: ${String(x)}`);
+}
+
 /**
  * Composições gráficas por área (SVG 400×400, fundo transparente, só cores das paletas oficiais).
  * Fonte ÚNICA: servem de imagem estática (fallback / movimento reduzido) e de origem das partículas (amostragem de píxeis).
@@ -37,5 +42,7 @@ export function artworkSvg(v: ParticleVariant, pal: string[]): string {
     case "higienizacao": // gota, ondas e bolhas
       return wrap(`<path d="M200 36C150 110 110 160 110 214a90 90 0 0 0 180 0c0-54-40-104-90-178z" fill="${c}"/><path d="M0 300c50-36 100 36 200 0s150-36 200 0v100H0z" fill="${a}"/><path d="M0 344c60-30 110 30 200 0s140-30 200 0v56H0z" fill="${b}"/>`
         + `<circle cx="318" cy="150" r="20" fill="${b}"/><circle cx="86" cy="130" r="12" fill="${a}"/><circle cx="340" cy="230" r="9" fill="${c}"/><path d="M160 200a40 40 0 0 0 28 40" stroke="${a}" stroke-width="8" stroke-linecap="round"/>`);
+    default:
+      return assertNever(v);
   }
 }

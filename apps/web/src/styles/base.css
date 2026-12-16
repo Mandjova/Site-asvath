@@ -32,11 +32,11 @@ main:focus { outline: none; }
 [data-theme] { background: var(--bg); color: var(--fg); }
 [data-theme="dark"], [data-theme="grafica-dark"], [data-theme="grafica-light"] { --em: var(--accent); }
 [data-theme="light"], [data-theme="farmacia-light"], [data-theme="serralharia-light"], [data-theme="higienizacao-light"] { --em: var(--fg); }
-[data-theme="farmacia-dark"], [data-theme="serralharia-dark"], [data-theme="rolote-dark"], [data-theme="higienizacao-dark"], [data-theme="rolote-light"] { --em: var(--accent); }
+[data-theme="farmacia-dark"], [data-theme="serralharia-dark"], [data-theme="restaurante-dark"], [data-theme="higienizacao-dark"], [data-theme="restaurante-light"] { --em: var(--accent); }
 [data-theme="dark"] { --eyebrow: var(--asv-champagne); }
 [data-theme="grafica-dark"] { --eyebrow: var(--grafica-amarelo-impressao); }
-[data-theme="light"], [data-theme="grafica-light"], [data-theme="farmacia-light"], [data-theme="serralharia-light"], [data-theme="rolote-light"], [data-theme="higienizacao-light"] { --eyebrow: var(--fg); }
-[data-theme="farmacia-dark"], [data-theme="serralharia-dark"], [data-theme="rolote-dark"] { --eyebrow: var(--accent); }
+[data-theme="light"], [data-theme="grafica-light"], [data-theme="farmacia-light"], [data-theme="serralharia-light"], [data-theme="restaurante-light"], [data-theme="higienizacao-light"] { --eyebrow: var(--fg); }
+[data-theme="farmacia-dark"], [data-theme="serralharia-dark"], [data-theme="restaurante-dark"] { --eyebrow: var(--accent); }
 [data-theme="higienizacao-dark"] { --eyebrow: var(--accent-2); }
 
 .sr-only {

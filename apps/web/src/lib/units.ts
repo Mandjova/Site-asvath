@@ -1,9 +1,9 @@
 /**
- * Áreas com página própria aprovada em D3-R1 (03/12/2026): Farmácia, Serralharia, Rolote, Higienização Profissional.
+ * Áreas com página própria aprovada em D3-R1 (03/12/2026): Farmácia, Serralharia, Restaurante, Higienização Profissional.
  * Conteúdo: APENAS informação factual disponível. Serviços, catálogo, valores, credenciais, depoimentos e fotografias
  * não estão aprovados e NÃO existem aqui: as páginas mostram estruturas «por publicar» (verify:site impede preços e promessas).
  */
-export type UnitId = "farmacia" | "serralharia" | "rolote" | "higienizacao";
+export type UnitId = "farmacia" | "serralharia" | "restaurante" | "higienizacao";
 
 export interface Unit {
   id: UnitId;
@@ -11,8 +11,8 @@ export interface Unit {
   name: string;
   /** Frase de identidade visual (sensações aprovadas), nunca promessa comercial. */
   identity: string;
-  dark: "farmacia-dark" | "serralharia-dark" | "rolote-dark" | "higienizacao-dark";
-  light: "farmacia-light" | "serralharia-light" | "rolote-light" | "higienizacao-light";
+  dark: "farmacia-dark" | "serralharia-dark" | "restaurante-dark" | "higienizacao-dark";
+  light: "farmacia-light" | "serralharia-light" | "restaurante-light" | "higienizacao-light";
   description: string;
 }
 
@@ -30,10 +30,10 @@ export const units: readonly Unit[] = [
     description: "Área Serralharia da ASVATH, no Namibe. A informação detalhada está em preparação.",
   },
   {
-    id: "rolote", href: "/rolote", name: "Rolote",
+    id: "restaurante", href: "/restaurante", name: "Restaurante",
     identity: "Uma identidade visual de energia, expressividade e dinamismo.",
-    dark: "rolote-dark", light: "rolote-light",
-    description: "Área Rolote da ASVATH, no Namibe. A informação detalhada está em preparação.",
+    dark: "restaurante-dark", light: "restaurante-light",
+    description: "Área Restaurante da ASVATH, no Namibe. A informação detalhada está em preparação.",
   },
   {
     id: "higienizacao", href: "/higienizacao", name: "Higienização Profissional",

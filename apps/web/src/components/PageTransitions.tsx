@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { currentMotionMode } from "@/lib/motion/probe";
 
 /**
- * Transição por fragmentação e reconstrução ao entrar ou sair de uma área (Gráfica, Aplicação de vinil, Farmácia, Serralharia, Rolote, Higienização).
+ * Transição por fragmentação e reconstrução ao entrar ou sair de uma área (Gráfica, Aplicação de vinil, Farmácia, Serralharia, Restaurante, Higienização).
  * Honestidade técnica: não fragmenta uma captura da página. Uma grelha de fragmentos independentes (Web Animations API)
  * cobre o ecrã com a paleta da página de origem, a navegação normal do Next (`router.push`) acontece por baixo,
  * os fragmentos mudam para a paleta de destino e dispersam-se em cascata, revelando a página já estável.
@@ -15,7 +15,7 @@ import { currentMotionMode } from "@/lib/motion/probe";
  * sem efeito com prefers-reduced-motion, teclas modificadoras, target, âncoras ou links externos; temporizador de segurança
  * (3,5 s) que limpa o overlay e força a navegação clássica; nunca bloqueia (pointer-events none).
  */
-const SERVICE_PATHS = ["/grafica", "/vinil", "/farmacia", "/serralharia", "/rolote", "/higienizacao"];
+const SERVICE_PATHS = ["/grafica", "/vinil", "/farmacia", "/serralharia", "/restaurante", "/higienizacao"];
 const isService = (p: string) => SERVICE_PATHS.some((s) => p === s || p.startsWith(`${s}/`));
 
 const GRAFICA = ["var(--grafica-tinta)", "var(--grafica-coral)", "var(--grafica-amarelo-impressao)", "var(--grafica-papel-natural)"];
@@ -25,7 +25,7 @@ const SERRALHARIA = ["var(--serr-grafite)", "var(--serr-cobre)", "var(--serr-met
 const ROLOTE = ["var(--rol-castanho)", "var(--rol-tomate)", "var(--rol-ambar)", "var(--rol-creme)"];
 const HIGIENIZACAO = ["var(--hig-azul)", "var(--hig-turquesa)", "var(--hig-nevoa)", "var(--hig-branco)"];
 const PALETTES: Array<[string, string[]]> = [
-  ["/grafica", GRAFICA], ["/farmacia", FARMACIA], ["/serralharia", SERRALHARIA], ["/rolote", ROLOTE], ["/higienizacao", HIGIENIZACAO],
+  ["/grafica", GRAFICA], ["/farmacia", FARMACIA], ["/serralharia", SERRALHARIA], ["/restaurante", ROLOTE], ["/higienizacao", HIGIENIZACAO],
 ];
 const paletteFor = (p: string) => PALETTES.find(([base]) => p === base || p.startsWith(`${base}/`))?.[1] ?? CORPORATE;
 
