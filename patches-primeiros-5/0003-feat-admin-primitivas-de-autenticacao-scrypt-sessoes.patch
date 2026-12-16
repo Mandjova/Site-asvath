@@ -1,0 +1,325 @@
+From e3dfabf12ac2701981770df68c429f2e72938fb6 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 12:54:18 +0000
+Subject: [PATCH 03/11] feat(admin): primitivas de autenticacao (scrypt,
+ sessoes, CSRF, cookies, papeis) + testes
+
+---
+ apps/admin/package.json                       |  4 +-
+ apps/admin/src/lib/server/auth/auth.test.ts   | 99 +++++++++++++++++++
+ apps/admin/src/lib/server/auth/password.ts    | 77 +++++++++++++++
+ apps/admin/src/lib/server/auth/permissions.ts | 27 +++++
+ apps/admin/src/lib/server/auth/session.ts     | 57 +++++++++++
+ 5 files changed, 263 insertions(+), 1 deletion(-)
+ create mode 100644 apps/admin/src/lib/server/auth/auth.test.ts
+ create mode 100644 apps/admin/src/lib/server/auth/password.ts
+ create mode 100644 apps/admin/src/lib/server/auth/permissions.ts
+ create mode 100644 apps/admin/src/lib/server/auth/session.ts
+
+diff --git a/apps/admin/package.json b/apps/admin/package.json
+index 9c9e110..754860f 100644
+--- a/apps/admin/package.json
++++ b/apps/admin/package.json
+@@ -2,12 +2,14 @@
+   "name": "@asvath/admin",
+   "version": "0.1.0",
+   "private": true,
++  "type": "module",
+   "scripts": {
+     "dev": "next dev -p 3001",
+     "build": "next build",
+     "start": "next start -p 3001",
+     "lint": "eslint .",
+-    "typecheck": "tsc --noEmit"
++    "typecheck": "tsc --noEmit",
++    "test": "node --test \"src/**/*.test.ts\""
+   },
+   "dependencies": {
+     "@asvath/design-tokens": "workspace:*",
+diff --git a/apps/admin/src/lib/server/auth/auth.test.ts b/apps/admin/src/lib/server/auth/auth.test.ts
+new file mode 100644
+index 0000000..318ec51
+--- /dev/null
++++ b/apps/admin/src/lib/server/auth/auth.test.ts
+@@ -0,0 +1,99 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { DEFAULT_PARAMS, checkPasswordPolicy, hashPassword, needsRehash, verifyAgainstDummy, verifyPassword } from "./password.ts";
++import {
++  SESSION_ABSOLUTE_SECONDS, SESSION_IDLE_SECONDS, clearedSessionCookie, cookieName, csrfTokenFor, hashSessionToken,
++  isPlausibleToken, newSessionToken, sessionCookie, sessionExpiry, verifyCsrf,
++} from "./session.ts";
++import { ROLES, can } from "./permissions.ts";
++
++const FAST = { N: 1024, r: 8, p: 1, keyLen: 32 }; // só para testes rápidos
++
++test("hash: formato, sal único, verificação correcta e incorrecta", async () => {
++  const a = await hashPassword("uma-palavra-passe-longa", FAST);
++  const b = await hashPassword("uma-palavra-passe-longa", FAST);
++  assert.match(a, /^scrypt\$1024\$8\$1\$[\w-]+\$[\w-]+$/);
++  assert.notEqual(a, b);
++  assert.ok(!a.includes("uma-palavra-passe-longa"));
++  assert.equal(await verifyPassword("uma-palavra-passe-longa", a), true);
++  assert.equal(await verifyPassword("outra-palavra-passe", a), false);
++  assert.equal(await verifyPassword("uma-palavra-passe-longa", "lixo"), false);
++  assert.equal(await verifyPassword("uma-palavra-passe-longa", "scrypt$1$1$1$AA$AA"), false);
++});
++
++test("hash: parâmetros por omissão cumprem o mínimo OWASP escolhido e funcionam", async () => {
++  assert.deepEqual(DEFAULT_PARAMS, { N: 65536, r: 8, p: 2, keyLen: 32 });
++  const h = await hashPassword("palavra-passe-de-teste-1");
++  assert.equal(await verifyPassword("palavra-passe-de-teste-1", h), true);
++  assert.equal(needsRehash(h), false);
++});
++
++test("needsRehash detecta parâmetros mais fracos e formatos inválidos", async () => {
++  const weak = await hashPassword("uma-palavra-passe-longa", FAST);
++  assert.equal(needsRehash(weak), true);
++  assert.equal(needsRehash("lixo"), true);
++});
++
++test("política: comprimento mínimo e máximo; sem regras de composição", async () => {
++  assert.ok(checkPasswordPolicy("curta"));
++  assert.ok(checkPasswordPolicy("x".repeat(129)));
++  assert.equal(checkPasswordPolicy("somente letras minusculas"), null);
++  await assert.rejects(hashPassword("curta", FAST));
++  assert.equal(await verifyPassword("x".repeat(5000), await hashPassword("uma-palavra-passe-longa", FAST)), false);
++});
++
++test("utilizador inexistente: verifyAgainstDummy gasta tempo e devolve sempre false", async () => {
++  assert.equal(await verifyAgainstDummy("qualquer coisa", FAST), false);
++});
++
++test("tokens de sessão: 256 bits, únicos, só o hash SHA-256 é derivável; formato validado", () => {
++  const t1 = newSessionToken(), t2 = newSessionToken();
++  assert.notEqual(t1, t2);
++  assert.equal(Buffer.from(t1, "base64url").length, 32);
++  assert.ok(isPlausibleToken(t1));
++  for (const bad of ["", "curto", "a".repeat(44), "../etc/passwd" + "a".repeat(30), 5, null]) assert.equal(isPlausibleToken(bad), false);
++  const h = hashSessionToken(t1);
++  assert.equal(h.length, 32);
++  assert.deepEqual(h, hashSessionToken(t1));
++  assert.notDeepEqual(h, hashSessionToken(t2));
++  assert.ok(!h.toString("base64url").includes(t1));
++});
++
++test("expiração: inactividade e duração absoluta", () => {
++  const t0 = new Date("2026-12-08T10:00:00Z");
++  const at = (s: number) => new Date(t0.getTime() + s * 1000);
++  assert.deepEqual(sessionExpiry(t0, t0, at(60)), { valid: true });
++  assert.deepEqual(sessionExpiry(t0, t0, at(SESSION_IDLE_SECONDS)), { valid: false, reason: "idle" });
++  assert.deepEqual(sessionExpiry(t0, at(SESSION_ABSOLUTE_SECONDS - 60), at(SESSION_ABSOLUTE_SECONDS)), { valid: false, reason: "absolute" });
++});
++
++test("CSRF: token ligado à sessão e ao segredo; rejeita ausente, alterado e de outra sessão", () => {
++  const s1 = hashSessionToken(newSessionToken()), s2 = hashSessionToken(newSessionToken());
++  const t = csrfTokenFor(s1, "segredo-a");
++  assert.equal(verifyCsrf(t, s1, "segredo-a"), true);
++  assert.equal(verifyCsrf(t, s2, "segredo-a"), false);
++  assert.equal(verifyCsrf(t, s1, "segredo-b"), false);
++  assert.equal(verifyCsrf(t + "x", s1, "segredo-a"), false);
++  for (const bad of [undefined, null, "", 5, "x".repeat(500)]) assert.equal(verifyCsrf(bad, s1, "segredo-a"), false);
++});
++
++test("cookie de sessão: HttpOnly, SameSite=Strict, Secure e prefixo __Host- em produção", () => {
++  const c = sessionCookie("tok", { secure: true, maxAgeSeconds: 100 });
++  assert.match(c, /^__Host-asvath_session=tok; Path=\/; HttpOnly; SameSite=Strict; Max-Age=100; Secure$/);
++  assert.ok(!/Domain=/i.test(c));
++  const dev = sessionCookie("tok", { secure: false, maxAgeSeconds: 100 });
++  assert.ok(dev.startsWith("asvath_session=tok") && !dev.includes("Secure") && dev.includes("HttpOnly"));
++  assert.equal(cookieName(true), "__Host-asvath_session");
++  assert.match(clearedSessionCookie(true), /Max-Age=0; Secure$/);
++});
++
++test("permissões: menor privilégio por papel; valores desconhecidos nunca têm acesso", () => {
++  assert.equal(can("READER", "submissions.read"), true);
++  assert.equal(can("READER", "submissions.change_status"), false);
++  assert.equal(can("OPERATOR", "submissions.change_status"), true);
++  assert.equal(can("OPERATOR", "audit.read"), false);
++  assert.equal(can("OPERATOR", "users.manage"), false);
++  assert.equal(can("ADMIN", "audit.read"), true);
++  for (const bad of [undefined, null, "admin", "ROOT", 1, {}]) assert.equal(can(bad, "submissions.read"), false);
++  assert.equal(ROLES.length, 3);
++});
+diff --git a/apps/admin/src/lib/server/auth/password.ts b/apps/admin/src/lib/server/auth/password.ts
+new file mode 100644
+index 0000000..34eba0d
+--- /dev/null
++++ b/apps/admin/src/lib/server/auth/password.ts
+@@ -0,0 +1,77 @@
++/**
++ * Hash de palavras-passe com scrypt (node:crypto, sem dependências).
++ * Argon2id foi avaliado: `crypto.argon2` só existe em versões recentes do Node e não pôde ser verificado
++ * no ambiente de desenvolvimento desta fase (Node 22). O formato é auto-descritivo (`scrypt$...`), por isso
++ * um algoritmo novo pode coexistir e `needsRehash` migra os hashes no login seguinte.
++ */
++import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
++
++export interface ScryptParams {
++  N: number;
++  r: number;
++  p: number;
++  keyLen: number;
++}
++
++/** OWASP indica N=2^16, r=8, p=2 como opção equivalente (≈ 64 MiB × p). Ajustar ao alojamento (D-02). */
++export const DEFAULT_PARAMS: ScryptParams = { N: 65536, r: 8, p: 2, keyLen: 32 };
++export const PASSWORD_MIN = 12;
++export const PASSWORD_MAX = 128; // limita custo de CPU por pedido
++
++const maxmem = (p: ScryptParams) => 256 * p.N * p.r + 1024 * 1024;
++
++function derive(password: string, salt: Buffer, p: ScryptParams): Promise<Buffer> {
++  return new Promise((resolve, reject) => {
++    scrypt(password.normalize("NFKC"), salt, p.keyLen, { N: p.N, r: p.r, p: p.p, maxmem: maxmem(p) }, (err, key) =>
++      err ? reject(err) : resolve(key),
++    );
++  });
++}
++
++export function checkPasswordPolicy(password: string): string | null {
++  if (password.length < PASSWORD_MIN) return `A palavra-passe deve ter pelo menos ${PASSWORD_MIN} caracteres.`;
++  if (password.length > PASSWORD_MAX) return `A palavra-passe não pode ter mais de ${PASSWORD_MAX} caracteres.`;
++  return null;
++}
++
++export async function hashPassword(password: string, params: ScryptParams = DEFAULT_PARAMS): Promise<string> {
++  const policy = checkPasswordPolicy(password);
++  if (policy) throw new Error(policy);
++  const salt = randomBytes(16);
++  const key = await derive(password, salt, params);
++  return ["scrypt", params.N, params.r, params.p, salt.toString("base64url"), key.toString("base64url")].join("$");
++}
++
++function parse(stored: string): { params: ScryptParams; salt: Buffer; key: Buffer } | null {
++  const parts = stored.split("$");
++  if (parts.length !== 6 || parts[0] !== "scrypt") return null;
++  const [N, r, p] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
++  if (![N, r, p].every((n) => Number.isInteger(n) && n > 0) || N > 2 ** 20 || r > 32 || p > 16) return null;
++  const salt = Buffer.from(parts[4]!, "base64url");
++  const key = Buffer.from(parts[5]!, "base64url");
++  if (salt.length < 8 || key.length < 16) return null;
++  return { params: { N, r, p, keyLen: key.length }, salt, key };
++}
++
++export async function verifyPassword(password: string, stored: string): Promise<boolean> {
++  if (password.length > PASSWORD_MAX) return false;
++  const parsed = parse(stored);
++  if (!parsed) return false;
++  const key = await derive(password, parsed.salt, parsed.params);
++  return key.length === parsed.key.length && timingSafeEqual(key, parsed.key);
++}
++
++export function needsRehash(stored: string, target: ScryptParams = DEFAULT_PARAMS): boolean {
++  const parsed = parse(stored);
++  if (!parsed) return true;
++  const { params } = parsed;
++  return params.N < target.N || params.r < target.r || params.p < target.p || params.keyLen < target.keyLen;
++}
++
++let dummy: Promise<string> | undefined;
++/** Para utilizadores inexistentes: gasta o mesmo tempo e devolve sempre false (evita enumeração por tempo). */
++export async function verifyAgainstDummy(password: string, params: ScryptParams = DEFAULT_PARAMS): Promise<false> {
++  dummy ??= hashPassword("palavra-passe-fictícia-12345", params);
++  await verifyPassword(password, await dummy);
++  return false;
++}
+diff --git a/apps/admin/src/lib/server/auth/permissions.ts b/apps/admin/src/lib/server/auth/permissions.ts
+new file mode 100644
+index 0000000..143ae26
+--- /dev/null
++++ b/apps/admin/src/lib/server/auth/permissions.ts
+@@ -0,0 +1,27 @@
++/**
++ * Matriz de papéis e capacidades (PROPOSTA do dossiê §5; aprovação do proprietário pendente nas linhas
++ * marcadas). Verificada SEMPRE no servidor; esconder botões não é controlo de acesso.
++ */
++export type Role = "ADMIN" | "OPERATOR" | "READER";
++export const ROLES: readonly Role[] = ["ADMIN", "OPERATOR", "READER"];
++
++export type Capability =
++  | "submissions.read"
++  | "submissions.change_status"
++  | "audit.read"
++  | "users.manage" // gestão de utilizadores pelo painel: âmbito por aprovar (decisão 14)
++  | "data.erase"; // eliminação/anonimização: depende de P13
++
++const MATRIX: Record<Role, readonly Capability[]> = {
++  ADMIN: ["submissions.read", "submissions.change_status", "audit.read", "users.manage", "data.erase"],
++  OPERATOR: ["submissions.read", "submissions.change_status"],
++  READER: ["submissions.read"],
++};
++
++export function isRole(x: unknown): x is Role {
++  return x === "ADMIN" || x === "OPERATOR" || x === "READER";
++}
++
++export function can(role: unknown, capability: Capability): boolean {
++  return isRole(role) && MATRIX[role].includes(capability);
++}
+diff --git a/apps/admin/src/lib/server/auth/session.ts b/apps/admin/src/lib/server/auth/session.ts
+new file mode 100644
+index 0000000..158ddb8
+--- /dev/null
++++ b/apps/admin/src/lib/server/auth/session.ts
+@@ -0,0 +1,57 @@
++/**
++ * Sessões: o token vive só no cookie; na base de dados guarda-se apenas o SHA-256 (32 bytes).
++ * CSRF: token derivado por HMAC do identificador (hash) da sessão — sem estado adicional.
++ */
++import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
++
++export const SESSION_IDLE_SECONDS = 60 * 60 * 2; // inactividade (PROPOSTA)
++export const SESSION_ABSOLUTE_SECONDS = 60 * 60 * 12; // duração máxima (PROPOSTA)
++
++export function newSessionToken(): string {
++  return randomBytes(32).toString("base64url"); // 256 bits
++}
++
++export function hashSessionToken(token: string): Buffer {
++  return createHash("sha256").update(token, "utf8").digest();
++}
++
++export function isPlausibleToken(token: unknown): token is string {
++  return typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
++}
++
++export function sessionExpiry(createdAt: Date, lastSeenAt: Date, now: Date): { valid: boolean; reason?: "idle" | "absolute" } {
++  if (now.getTime() - createdAt.getTime() >= SESSION_ABSOLUTE_SECONDS * 1000) return { valid: false, reason: "absolute" };
++  if (now.getTime() - lastSeenAt.getTime() >= SESSION_IDLE_SECONDS * 1000) return { valid: false, reason: "idle" };
++  return { valid: true };
++}
++
++export function csrfTokenFor(sessionIdHash: Buffer, secret: string): string {
++  return createHmac("sha256", secret).update("csrf:").update(sessionIdHash).digest("base64url");
++}
++
++export function verifyCsrf(provided: unknown, sessionIdHash: Buffer, secret: string): boolean {
++  if (typeof provided !== "string" || provided.length > 128) return false;
++  const expected = Buffer.from(csrfTokenFor(sessionIdHash, secret));
++  const got = Buffer.from(provided);
++  return got.length === expected.length && timingSafeEqual(got, expected);
++}
++
++export interface CookieOptions {
++  secure: boolean;
++  maxAgeSeconds: number;
++}
++
++/** __Host- exige Secure, Path=/ e sem Domain; em HTTP local (sem Secure) usa-se um nome simples. */
++export const cookieName = (secure: boolean): string => (secure ? "__Host-asvath_session" : "asvath_session");
++
++export function sessionCookie(token: string, o: CookieOptions): string {
++  const attrs = [`${cookieName(o.secure)}=${token}`, "Path=/", "HttpOnly", "SameSite=Strict", `Max-Age=${o.maxAgeSeconds}`];
++  if (o.secure) attrs.push("Secure");
++  return attrs.join("; ");
++}
++
++export function clearedSessionCookie(secure: boolean): string {
++  const attrs = [`${cookieName(secure)}=`, "Path=/", "HttpOnly", "SameSite=Strict", "Max-Age=0"];
++  if (secure) attrs.push("Secure");
++  return attrs.join("; ");
++}
+-- 
+2.43.0
+

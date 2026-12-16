@@ -1,0 +1,404 @@
+From d65c897b1c45ea959a2f83b7c358fc482d0e8ecf Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 23:04:22 +0000
+Subject: [PATCH 08/11] feat(scripts): primeiro administrador (CLI) e worker da
+ outbox (sem fornecedor de email)
+
+---
+ package.json                         |  2 +-
+ scripts/admin/bootstrap-core.test.ts | 48 ++++++++++++++++++++
+ scripts/admin/bootstrap-core.ts      | 42 +++++++++++++++++
+ scripts/admin/create-first-admin.ts  | 67 ++++++++++++++++++++++++++++
+ scripts/package.json                 |  4 ++
+ scripts/worker/core.test.ts          | 57 +++++++++++++++++++++++
+ scripts/worker/core.ts               | 60 +++++++++++++++++++++++++
+ scripts/worker/run.ts                | 44 ++++++++++++++++++
+ 8 files changed, 323 insertions(+), 1 deletion(-)
+ create mode 100644 scripts/admin/bootstrap-core.test.ts
+ create mode 100644 scripts/admin/bootstrap-core.ts
+ create mode 100644 scripts/admin/create-first-admin.ts
+ create mode 100644 scripts/package.json
+ create mode 100644 scripts/worker/core.test.ts
+ create mode 100644 scripts/worker/core.ts
+ create mode 100644 scripts/worker/run.ts
+
+diff --git a/package.json b/package.json
+index a7a3783..c86a130 100644
+--- a/package.json
++++ b/package.json
+@@ -18,7 +18,7 @@
+     "check": "pnpm verify && pnpm verify:site && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+     "db:up": "docker compose up -d db",
+     "db:down": "docker compose down",
+-    "test": "pnpm -r --if-present test",
++    "test": "pnpm -r --if-present test && node --test \"scripts/**/*.test.ts\" \"db/tests/*.test.ts\"",
+     "verify:site": "node scripts/verify-site.mjs"
+   },
+   "devDependencies": {
+diff --git a/scripts/admin/bootstrap-core.test.ts b/scripts/admin/bootstrap-core.test.ts
+new file mode 100644
+index 0000000..7c1f521
+--- /dev/null
++++ b/scripts/admin/bootstrap-core.test.ts
+@@ -0,0 +1,48 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { createFirstAdmin, validateInput } from "./bootstrap-core.ts";
++import { verifyPassword } from "../../apps/admin/src/lib/server/auth/password.ts";
++
++const FAST = { N: 1024, r: 8, p: 1, keyLen: 32 };
++const good = { email: " Admin@Exemplo.Test ", name: "Admin", password: "uma-palavra-passe-longa", confirm: "uma-palavra-passe-longa" };
++
++function fakeDb(adminCount: number) {
++  const calls: Array<{ text: string; values?: readonly unknown[] }> = [];
++  const q = async (text: string, values?: readonly unknown[]) => {
++    calls.push({ text, values });
++    if (text.startsWith("SELECT count")) return { rows: [{ n: adminCount }] };
++    if (text.startsWith("INSERT INTO app.admin_users")) return { rows: [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }] };
++    return { rows: [] };
++  };
++  return { q, calls };
++}
++
++test("validação: email, nome, confirmação e política da palavra-passe", () => {
++  assert.equal(validateInput(good), null);
++  assert.ok(validateInput({ ...good, email: "sem-arroba" }));
++  assert.ok(validateInput({ ...good, name: " " }));
++  assert.ok(validateInput({ ...good, confirm: "diferente-diferente" }));
++  assert.ok(validateInput({ ...good, password: "curta", confirm: "curta" }));
++});
++
++test("cria ADMIN com email normalizado, guarda só o hash e audita", async () => {
++  const { q, calls } = fakeDb(0);
++  const r = await createFirstAdmin(q, good, FAST);
++  assert.deepEqual(r, { ok: true, id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" });
++  const ins = calls.find((c) => c.text.startsWith("INSERT INTO app.admin_users"))!;
++  assert.equal(ins.values![0], "admin@exemplo.test");
++  const hash = ins.values![2] as string;
++  assert.ok(!hash.includes("uma-palavra-passe-longa"));
++  assert.equal(await verifyPassword("uma-palavra-passe-longa", hash), true);
++  assert.ok(calls.some((c) => c.text.includes("ADMIN_BOOTSTRAPPED")));
++  assert.ok(!JSON.stringify(calls).includes("uma-palavra-passe-longa"));
++});
++
++test("recusa se já existe administrador activo (salvo opção explícita)", async () => {
++  const a = fakeDb(1);
++  const r = await createFirstAdmin(a.q, good, FAST);
++  assert.equal(r.ok, false);
++  assert.ok(!a.calls.some((c) => c.text.startsWith("INSERT")));
++  const b = fakeDb(1);
++  assert.equal((await createFirstAdmin(b.q, { ...good, allowAdditional: true }, FAST)).ok, true);
++});
+diff --git a/scripts/admin/bootstrap-core.ts b/scripts/admin/bootstrap-core.ts
+new file mode 100644
+index 0000000..c105fea
+--- /dev/null
++++ b/scripts/admin/bootstrap-core.ts
+@@ -0,0 +1,42 @@
++/**
++ * Criação do PRIMEIRO administrador (lógica testável). A palavra-passe nunca vem de ficheiros, argumentos
++ * nem variáveis de ambiente: é pedida interactivamente (ver create-first-admin.ts) e só o hash é guardado.
++ */
++import { checkPasswordPolicy, hashPassword } from "../../apps/admin/src/lib/server/auth/password.ts";
++import type { ScryptParams } from "../../apps/admin/src/lib/server/auth/password.ts";
++
++export interface Query {
++  (text: string, values?: readonly unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
++}
++
++export function normalizeEmail(e: string): string {
++  return e.normalize("NFKC").trim().toLowerCase();
++}
++
++export function validateInput(i: { email: string; name: string; password: string; confirm: string }): string | null {
++  const email = normalizeEmail(i.email);
++  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return "Email inválido.";
++  const name = i.name.trim();
++  if (name.length < 1 || name.length > 120) return "Nome inválido (1–120 caracteres).";
++  if (i.password !== i.confirm) return "As palavras-passe não coincidem.";
++  return checkPasswordPolicy(i.password);
++}
++
++export async function createFirstAdmin(
++  q: Query,
++  i: { email: string; name: string; password: string; confirm: string; allowAdditional?: boolean },
++  params?: ScryptParams,
++): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
++  const err = validateInput(i);
++  if (err) return { ok: false, error: err };
++  const existing = await q("SELECT count(*)::int AS n FROM app.admin_users WHERE role = 'ADMIN' AND active");
++  if (!i.allowAdditional && Number(existing.rows[0]?.n) > 0) {
++    return { ok: false, error: "Já existe um administrador activo. Use --allow-additional para criar outro de forma consciente." };
++  }
++  const hash = await hashPassword(i.password, params);
++  const ins = await q("INSERT INTO app.admin_users (email, name, role, password_hash) VALUES ($1,$2,'ADMIN',$3) RETURNING id", [normalizeEmail(i.email), i.name.trim(), hash]);
++  const id = ins.rows[0]?.id;
++  if (typeof id !== "string") return { ok: false, error: "Falha ao criar o utilizador." };
++  await q("INSERT INTO app.audit_log (actor_id, action, entity, entity_id, metadata) VALUES (NULL,'ADMIN_BOOTSTRAPPED','admin_user',$1,'{}'::jsonb)", [id]);
++  return { ok: true, id };
++}
+diff --git a/scripts/admin/create-first-admin.ts b/scripts/admin/create-first-admin.ts
+new file mode 100644
+index 0000000..b75245e
+--- /dev/null
++++ b/scripts/admin/create-first-admin.ts
+@@ -0,0 +1,67 @@
++// Cria o primeiro administrador. NÃO TESTADO contra PostgreSQL neste ambiente.
++// Uso (terminal interactivo):  node scripts/admin/create-first-admin.ts --email <email> --name "<nome>" [--allow-additional]
++// Liga com MIGRATION_DATABASE_URL (papel dono do esquema); nunca com credenciais das aplicações.
++import { createFirstAdmin } from "./bootstrap-core.ts";
++
++function arg(name: string): string | undefined {
++  const i = process.argv.indexOf(`--${name}`);
++  return i >= 0 ? process.argv[i + 1] : undefined;
++}
++
++function ask(prompt: string, hidden: boolean): Promise<string> {
++  return new Promise((resolve) => {
++    process.stdout.write(prompt);
++    const stdin = process.stdin;
++    let buf = "";
++    stdin.setRawMode(hidden);
++    stdin.resume();
++    stdin.setEncoding("utf8");
++    const onData = (ch: string) => {
++      for (const c of ch) {
++        if (c === "\u0003") process.exit(130);
++        if (c === "\r" || c === "\n") {
++          stdin.setRawMode(false);
++          stdin.pause();
++          stdin.off("data", onData);
++          process.stdout.write("\n");
++          return resolve(buf);
++        }
++        if (c === "\u007f") buf = buf.slice(0, -1);
++        else buf += c;
++        if (!hidden) process.stdout.write(c);
++      }
++    };
++    stdin.on("data", onData);
++  });
++}
++
++if (!process.stdin.isTTY) {
++  console.error("Terminal interactivo necessário: a palavra-passe não é aceite por argumento, ficheiro nem ambiente.");
++  process.exit(2);
++}
++const url = process.env.MIGRATION_DATABASE_URL;
++const email = arg("email");
++const name = arg("name");
++if (!url || !email || !name) {
++  console.error("Defina MIGRATION_DATABASE_URL e passe --email e --name.");
++  process.exit(2);
++}
++const driver = "pg";
++let pg: { Client: new (c: { connectionString: string }) => { connect(): Promise<void>; end(): Promise<void>; query: (t: string, v?: readonly unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }> } };
++try {
++  const m = await import(driver);
++  pg = m.default?.Client ? m.default : m;
++} catch {
++  console.error("Driver 'pg' não instalado (dependência por instalar com rede).");
++  process.exit(2);
++}
++const password = await ask("Palavra-passe (mín. 12 caracteres): ", true);
++const confirm = await ask("Repita a palavra-passe: ", true);
++const client = new pg.Client({ connectionString: url });
++await client.connect();
++try {
++  const r = await createFirstAdmin((t, v) => client.query(t, v), { email, name, password, confirm, allowAdditional: process.argv.includes("--allow-additional") });
++  if (!r.ok) { console.error(r.error); process.exitCode = 1; } else console.log(`Administrador criado (id ${r.id}).`);
++} finally {
++  await client.end();
++}
+diff --git a/scripts/package.json b/scripts/package.json
+new file mode 100644
+index 0000000..e986b24
+--- /dev/null
++++ b/scripts/package.json
+@@ -0,0 +1,4 @@
++{
++  "private": true,
++  "type": "module"
++}
+diff --git a/scripts/worker/core.test.ts b/scripts/worker/core.test.ts
+new file mode 100644
+index 0000000..9a1122b
+--- /dev/null
++++ b/scripts/worker/core.test.ts
+@@ -0,0 +1,57 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { NotConfiguredError, composeEmail, runBatch, safeError } from "./core.ts";
++import type { BatchConfig, Claimed, EmailSender, OutgoingEmail, WorkerStore } from "./core.ts";
++
++const claimed = (o: Partial<Claimed> = {}): Claimed => ({ notificationId: 1, submissionId: "11111111-1111-4111-8111-111111111111", type: "NEW_QUOTE_REQUEST", submissionCreatedAt: new Date("2026-12-08T10:00:00Z"), attempts: 1, ...o });
++const cfg = { recipients: ["a@exemplo.test"], adminBaseUrl: "https://painel.exemplo.test/" };
++
++function store(batch: Claimed[]) {
++  const finished: Array<[number, boolean, string | null]> = [];
++  let claims = 0;
++  const s: WorkerStore = { async claim() { claims++; return batch; }, async finish(id, ok, err) { finished.push([id, ok, err]); } };
++  return { s, finished, claims: () => claims };
++}
++
++test("email: só categoria, referência, data/hora e ligação ao painel (sem dados pessoais)", () => {
++  const m = composeEmail(claimed(), cfg.adminBaseUrl);
++  assert.equal(m.subject, "[ASVATH] Novo pedido de orçamento");
++  assert.ok(m.text.includes("Referência: 11111111-1111-4111-8111-111111111111"));
++  assert.ok(m.text.includes("https://painel.exemplo.test/inbox/11111111-1111-4111-8111-111111111111"));
++  assert.ok(m.text.includes("11:00") || m.text.includes("(Luanda)"));
++  assert.equal(composeEmail(claimed({ type: "NEW_CONTACT_MESSAGE" }), "https://x.test").subject, "[ASVATH] Nova mensagem de contacto");
++});
++
++test("sucesso: envia e fecha como enviada", async () => {
++  const sent: OutgoingEmail[] = [];
++  const sender: EmailSender = { async send(m) { sent.push(m); } };
++  const { s, finished } = store([claimed(), claimed({ notificationId: 2 })]);
++  assert.deepEqual(await runBatch(s, sender, cfg), { sent: 2, failed: 0 });
++  assert.deepEqual(finished, [[1, true, null], [2, true, null]]);
++  assert.deepEqual(sent[0]!.to, ["a@exemplo.test"]);
++});
++
++test("falha do fornecedor: regista só um código técnico (sem a mensagem, que pode ter endereços) e continua", async () => {
++  const sender: EmailSender = { async send() { throw Object.assign(new Error("rejeitado: a@exemplo.test"), { code: "EENVELOPE" }); } };
++  const { s, finished } = store([claimed(), claimed({ notificationId: 2 })]);
++  assert.deepEqual(await runBatch(s, sender, cfg), { sent: 0, failed: 2 });
++  assert.deepEqual(finished[0], [1, false, "Error:EENVELOPE"]);
++  assert.ok(!JSON.stringify(finished).includes("exemplo.test"));
++});
++
++test("sem fornecedor, destinatários ou URL do painel: NÃO reclama nada (ficam pendentes)", async () => {
++  const ok: EmailSender = { async send() {} };
++  const cases: Array<[EmailSender | null, BatchConfig]> = [[null, cfg], [ok, { ...cfg, recipients: [] }], [ok, { ...cfg, adminBaseUrl: "" }]];
++  for (const [sender, c] of cases) {
++    const st = store([claimed()]);
++    await assert.rejects(runBatch(st.s, sender, c), NotConfiguredError);
++    assert.equal(st.claims(), 0);
++    assert.equal(st.finished.length, 0);
++  }
++});
++
++test("safeError", () => {
++  assert.equal(safeError(new TypeError("x")), "TypeError");
++  assert.equal(safeError("texto"), "Error");
++  assert.equal(safeError(Object.assign(new Error("m"), { code: "ETIMEDOUT" })), "Error:ETIMEDOUT");
++});
+diff --git a/scripts/worker/core.ts b/scripts/worker/core.ts
+new file mode 100644
+index 0000000..53d166a
+--- /dev/null
++++ b/scripts/worker/core.ts
+@@ -0,0 +1,60 @@
++/**
++ * Worker da outbox de notificações (lógica testável, sem fornecedor de email).
++ * O fornecedor, o remetente e os destinatários NÃO estão aprovados: nada é inventado. Sem configuração o
++ * worker recusa-se a reclamar notificações (ficam PENDING, sem gastar tentativas).
++ */
++export interface Claimed { notificationId: number; submissionId: string; type: string; submissionCreatedAt: Date; attempts: number }
++export interface OutgoingEmail { to: string[]; subject: string; text: string }
++export interface EmailSender { send(msg: OutgoingEmail): Promise<void> }
++export interface WorkerStore {
++  claim(limit: number): Promise<Claimed[]>;
++  finish(notificationId: number, ok: boolean, error: string | null): Promise<void>;
++}
++
++export class NotConfiguredError extends Error {}
++
++const TITLES: Record<string, string> = {
++  NEW_CONTACT_MESSAGE: "Nova mensagem de contacto",
++  NEW_QUOTE_REQUEST: "Novo pedido de orçamento",
++};
++
++/** Só dados necessários: categoria, referência, data/hora e ligação ao painel. Nenhum dado pessoal. */
++export function composeEmail(n: Claimed, adminBaseUrl: string): { subject: string; text: string } {
++  const title = TITLES[n.type] ?? "Nova submissão";
++  const when = new Intl.DateTimeFormat("pt-PT", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Luanda" }).format(n.submissionCreatedAt);
++  const link = `${adminBaseUrl.replace(/\/+$/, "")}/inbox/${n.submissionId}`;
++  return {
++    subject: `[ASVATH] ${title}`,
++    text: [`${title}`, `Referência: ${n.submissionId}`, `Recebida em: ${when} (Luanda)`, `Abrir no painel (requer início de sessão): ${link}`].join("\n"),
++  };
++}
++
++/** Código técnico seguro (nunca a mensagem do erro, que pode conter endereços). */
++export function safeError(e: unknown): string {
++  const code = typeof e === "object" && e !== null && "code" in e ? String((e as { code: unknown }).code) : "";
++  const name = e instanceof Error ? e.name : "Error";
++  return `${name}${code ? `:${code}` : ""}`.slice(0, 120);
++}
++
++export interface BatchConfig { recipients: string[]; adminBaseUrl: string; limit?: number }
++
++export async function runBatch(store: WorkerStore, sender: EmailSender | null, cfg: BatchConfig): Promise<{ sent: number; failed: number }> {
++  if (!sender) throw new NotConfiguredError("fornecedor de email não configurado");
++  if (cfg.recipients.length === 0) throw new NotConfiguredError("destinatários não configurados");
++  if (!/^https?:\/\//.test(cfg.adminBaseUrl)) throw new NotConfiguredError("ADMIN_BASE_URL não configurado");
++
++  const batch = await store.claim(cfg.limit ?? 10);
++  let sent = 0, failed = 0;
++  for (const n of batch) {
++    try {
++      const { subject, text } = composeEmail(n, cfg.adminBaseUrl);
++      await sender.send({ to: cfg.recipients, subject, text });
++      await store.finish(n.notificationId, true, null);
++      sent++;
++    } catch (e) {
++      failed++;
++      await store.finish(n.notificationId, false, safeError(e)); // volta a PENDING com backoff, ou FAILED no limite
++    }
++  }
++  return { sent, failed };
++}
+diff --git a/scripts/worker/run.ts b/scripts/worker/run.ts
+new file mode 100644
+index 0000000..3be11e7
+--- /dev/null
++++ b/scripts/worker/run.ts
+@@ -0,0 +1,44 @@
++// Execução única do worker (para agendador/cron do alojamento). NÃO TESTADO contra PostgreSQL.
++// Variáveis: WORKER_DATABASE_URL (papel asvath_worker), NOTIFY_RECIPIENTS (lista por vírgulas), ADMIN_BASE_URL,
++// EMAIL_PROVIDER (nenhum fornecedor está aprovado/implementado: sem ele o worker sai sem reclamar nada).
++import { NotConfiguredError, runBatch } from "./core.ts";
++import type { Claimed, EmailSender, WorkerStore } from "./core.ts";
++
++const url = process.env.WORKER_DATABASE_URL;
++if (!url) { console.error("WORKER_DATABASE_URL não definida."); process.exit(2); }
++
++// Os fornecedores de email serão acrescentados quando o proprietário decidir (decisão 3). Até lá: nenhum.
++const sender: EmailSender | null = null;
++
++const driver = "pg";
++let pg: { Pool: new (c: Record<string, unknown>) => { query: (t: string, v?: readonly unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }>; end(): Promise<void> } };
++try {
++  const m = await import(driver);
++  pg = m.default?.Pool ? m.default : m;
++} catch {
++  console.error("Driver 'pg' não instalado (dependência por instalar com rede).");
++  process.exit(2);
++}
++const pool = new pg.Pool({ connectionString: url, max: 2, statement_timeout: 10000 });
++const store: WorkerStore = {
++  async claim(limit) {
++    const { rows } = await pool.query("SELECT out_notification_id, out_submission_id, out_type, out_submission_created_at, out_attempts FROM app.claim_notifications($1)", [limit]);
++    return rows.flatMap((r): Claimed[] =>
++      typeof r.out_notification_id === "string" || typeof r.out_notification_id === "number"
++        ? [{ notificationId: Number(r.out_notification_id), submissionId: String(r.out_submission_id), type: String(r.out_type), submissionCreatedAt: r.out_submission_created_at as Date, attempts: Number(r.out_attempts) }]
++        : [],
++    );
++  },
++  async finish(id, ok, error) { await pool.query("SELECT app.finish_notification($1,$2,$3)", [id, ok, error]); },
++};
++
++try {
++  const recipients = (process.env.NOTIFY_RECIPIENTS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
++  const r = await runBatch(store, sender, { recipients, adminBaseUrl: process.env.ADMIN_BASE_URL ?? "" });
++  console.log(JSON.stringify({ event: "worker_batch", ...r }));
++} catch (e) {
++  if (e instanceof NotConfiguredError) { console.error(`BLOQUEADO: ${e.message}. Nenhuma notificação foi reclamada.`); process.exitCode = 3; }
++  else { console.error("worker_failure"); process.exitCode = 1; }
++} finally {
++  await pool.end();
++}
+-- 
+2.43.0
+

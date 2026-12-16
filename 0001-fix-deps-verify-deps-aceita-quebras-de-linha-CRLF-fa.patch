@@ -1,0 +1,26 @@
+From b09680713794e980693f6c2665fe96037143c47a Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Thu, 10 Dec 2026 07:38:00 +0000
+Subject: [PATCH] fix(deps): verify-deps aceita quebras de linha CRLF (falso
+ positivo no Windows)
+
+---
+ scripts/verify-deps.mjs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scripts/verify-deps.mjs b/scripts/verify-deps.mjs
+index d5b78d8..84bbc9c 100644
+--- a/scripts/verify-deps.mjs
++++ b/scripts/verify-deps.mjs
+@@ -20,7 +20,7 @@ const lock = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
+ 
+ // --- lockfile: importers ---------------------------------------------------------------------------------
+ function importerDeps(path) {
+-  const lines = lock.split("\n");
++  const lines = lock.split(/\r?\n/); // aceita LF e CRLF (Windows)
+   const start = lines.findIndex((l) => l === `  ${path}:`);
+   if (start < 0) return null;
+   const out = {};
+-- 
+2.43.0
+

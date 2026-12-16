@@ -1,0 +1,268 @@
+From 0d62f21cc20cfdb4269d9bc9a73b948b94a2a6c9 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 23:04:22 +0000
+Subject: [PATCH 11/11] docs: progresso, plano de integracao, autenticacao,
+ seguranca, operacao e testes
+
+---
+ docs/FASE-3-ARQUITECTURA.md     |  4 +-
+ docs/FASE-3-AUTENTICACAO.md     | 23 ++++++++++
+ docs/FASE-3-OPERACAO.md         | 16 +++++++
+ docs/FASE-3-PLANO-INTEGRACAO.md | 35 +++++++++++++++
+ docs/FASE-3-PROGRESSO.md        | 75 +++++++++++++++++++++------------
+ docs/FASE-3-SEGURANCA.md        | 22 ++++++++++
+ docs/FASE-3-TESTES.md           |  8 ++--
+ 7 files changed, 150 insertions(+), 33 deletions(-)
+ create mode 100644 docs/FASE-3-AUTENTICACAO.md
+ create mode 100644 docs/FASE-3-OPERACAO.md
+ create mode 100644 docs/FASE-3-PLANO-INTEGRACAO.md
+ create mode 100644 docs/FASE-3-SEGURANCA.md
+
+diff --git a/docs/FASE-3-ARQUITECTURA.md b/docs/FASE-3-ARQUITECTURA.md
+index b7d45c0..0fac7e0 100644
+--- a/docs/FASE-3-ARQUITECTURA.md
++++ b/docs/FASE-3-ARQUITECTURA.md
+@@ -16,8 +16,8 @@ POST /api/submissions  (app/api/submissions/route.ts, runtime nodejs)
+ - Logs: só eventos e códigos técnicos (nenhum dado pessoal).
+ - Sem `ANTISPAM_SECRET` o endpoint responde 503 (sem segredo por omissão).
+ 
+-## Autenticação (`apps/admin/src/lib/server/auth`) — primitivas
+-`password.ts` (scrypt, política 12–128, hash dummy anti-enumeração), `session.ts` (token 256 bits, só hash SHA-256, expiração por inactividade/absoluta, CSRF por HMAC, cookies `__Host-`/HttpOnly/SameSite=Strict/Secure), `permissions.ts` (ADMIN/OPERATOR/READER). **Ainda não ligadas a rotas** (login, middleware, painel: próxima etapa).
++## Autenticação e painel (`apps/admin`)
++Ver `FASE-3-AUTENTICACAO.md`. Serviço (`lib/server/auth/service.ts`), cola Next (`lib/server/context.ts`, `middleware.ts`), páginas reais (dashboard, caixa de entrada, detalhe) com o markup e CSS existentes; mudança de estado por função SQL + auditoria. Notificações: outbox SQL + worker (`scripts/worker`), sem fornecedor de email.
+ 
+ ## Base de dados
+ Ver `docs/FASE-3-BASE-DE-DADOS.md`.
+diff --git a/docs/FASE-3-AUTENTICACAO.md b/docs/FASE-3-AUTENTICACAO.md
+new file mode 100644
+index 0000000..8d0a0ec
+--- /dev/null
++++ b/docs/FASE-3-AUTENTICACAO.md
+@@ -0,0 +1,23 @@
++# Fase 3 — Autenticação e autorização (o que está implementado)
++
++Mecanismo: **provisório** (P12 por aprovar). Hash **scrypt** (`node:crypto`), mantido até decisão do proprietário.
++
++## Fluxo
++1. `/login` (Server Action): normaliza o email; limita por IP (20/15 min) e por email (5/15 min) com `app.consume_rate_limit` (chaves = HMAC com `AUTH_SECRET`, nunca IP/email em claro); verifica a palavra-passe (utilizador inexistente/inactivo gasta o mesmo tempo); resposta única «Credenciais inválidas».
++2. Sucesso: token aleatório de 256 bits → cookie `__Host-asvath_session` (`HttpOnly; Secure; SameSite=Strict; Path=/`; em HTTP local sem prefixo nem `Secure`); na BD só o **SHA-256** do token. Duração absoluta 12 h, inactividade 2 h (valores propostos). Hash antigo/fraco é migrado no login.
++3. Cada página, acção e rota volta a validar a sessão **no servidor** (`requireSession`); o middleware é só uma barreira barata (sem cookie → `/login`).
++4. Mutações (estado, terminar sessão): token CSRF por HMAC da sessão + verificação de origem do Next.
++5. Terminar sessão revoga a sessão na BD e limpa o cookie. Falha da BD ou `AUTH_SECRET` ausente/fraco (<32) ⇒ sem sessão.
++6. Eventos auditados (sem dados sensíveis): `LOGIN_SUCCESS`, `LOGIN_FAILURE`, `LOGIN_THROTTLED`, `LOGOUT`, `SUBMISSION_STATUS_CHANGED`, `ADMIN_BOOTSTRAPPED`.
++
++## Papéis (PROPOSTA; matriz por aprovar)
++`ADMIN` (tudo), `OPERATOR` (ler e alterar estados), `READER` (ler). Verificado em `requireSession(capacidade)` e nas acções.
++
++## Primeiro administrador
++`node scripts/admin/create-first-admin.ts --email … --name "…"` em terminal interactivo: a palavra-passe é pedida sem eco (nunca por argumento/ambiente/ficheiro), ≥12 caracteres, só o hash é guardado, regista auditoria, recusa se já houver administrador activo.
++
++## Estado dos testes
++Unidade (executados): hash, tokens, expiração, CSRF, cookies, permissões, serviço de login/sessão/logout com armazenamento simulado, bootstrap. **Não executados:** contra PostgreSQL, em servidor Next real, e2e de browser.
++
++## Fora do âmbito até decisão
++Recuperação de acesso e 2FA (decisão 6), gestão de utilizadores pelo painel (decisão 14), Argon2id (não verificável no Node 22 desta sessão).
+diff --git a/docs/FASE-3-OPERACAO.md b/docs/FASE-3-OPERACAO.md
+new file mode 100644
+index 0000000..3fd7163
+--- /dev/null
++++ b/docs/FASE-3-OPERACAO.md
+@@ -0,0 +1,16 @@
++# Fase 3 — Operação (o que existe)
++
++## Variáveis (ver `.env.example` de cada app)
++`DATABASE_URL` (papel da app), `ANTISPAM_SECRET` (obrigatório para submissões), `AUTH_SECRET` (≥32 bytes, painel), `SITE_ALLOWED_ORIGINS`, `TRUSTED_IP_HEADER`, `NEXT_PUBLIC_SUBMISSIONS_ENDPOINT=/api/submissions`, `MIGRATION_DATABASE_URL` (só migrações/bootstrap), `WORKER_DATABASE_URL`, `NOTIFY_RECIPIENTS`, `ADMIN_BASE_URL`.
++
++## Base de dados
++`db/roles.local.sql` (apenas local) → `node scripts/db/migrate.mjs` (ligação directa, papel `asvath_migrator`) → definir palavras-passe dos papéis fora do Git.
++
++## Worker de notificações — `node scripts/worker/run.ts` (execução única, para agendador)
++Reclama pedidos pendentes com `FOR UPDATE SKIP LOCKED`, envia, fecha com backoff exponencial (máx. 4 h, 8 tentativas) e recupera `SENDING` abandonados (>10 min). **Bloqueado por dependência externa:** não há fornecedor de email aprovado nem destinatários; sem configuração o worker sai com código 3 **sem reclamar nada** (as notificações ficam `PENDING`). O email contém só categoria, referência, data/hora e ligação ao painel.
++
++## Backups e restauro
++**Não implementado nem testado.** Depende do plano Neon contratado (decisão 7) e de um teste real de restauro numa base descartável. Nenhuma garantia é afirmada.
++
++## Deploy
++**Não preparado nem executado.** Sem autorização de publicação.
+diff --git a/docs/FASE-3-PLANO-INTEGRACAO.md b/docs/FASE-3-PLANO-INTEGRACAO.md
+new file mode 100644
+index 0000000..e8c3061
+--- /dev/null
++++ b/docs/FASE-3-PLANO-INTEGRACAO.md
+@@ -0,0 +1,35 @@
++# Fase 3 — Plano de integração com o repositório oficial
++
++**Estado: PROPOSTA. Nada foi aplicado ao repositório oficial. O repositório de trabalho não foi adoptado.**
++
++## Situação
++- Repositório oficial (GitHub): histórico da Fase 1 (`311eebd`); a Fase 2 está por commitar (54 alterações segundo o Agente 1).
++- Repositório de trabalho desta sessão: nasceu do ZIP oficial (sem histórico). Contém `main` (1 commit base, tag `fase-2-base-validada`) e `fase-3` (commits da Fase 3). **Nenhum commit foi perdido; `fase-3` não foi apagada nem substituída.**
++
++## Simulação feita (repositório descartável, sem tocar nos originais)
++Reconstruí o histórico provável: `311eebd` (Fase 1) + 1 commit «Fase 2 validada» (árvore do ZIP oficial), e apliquei os 5 primeiros commits da Fase 3 com `git am`:
++- **Resultado: aplicam-se em sequência, sem conflitos; a árvore final é idêntica à do repositório de trabalho.**
++- O «conflito» do patch 5 numa verificação isolada era falso: depende do patch 4.
++
++## Ficheiros partilhados com a Fase 2 que a Fase 3 modifica (únicos pontos de conflito possível)
++| Ficheiro | Alteração | Risco |
++|---|---|---|
++| `apps/admin/package.json` | `"type": "module"` + script `test` | Baixo (conflito só se o Agente 1 o tocou) |
++| `apps/admin/src/app/layout.tsx`, `components/AdminShell.tsx` | sessão, utilizador, terminar sessão (design preservado) | Médio se a Fase 2 mexeu no admin depois do ZIP |
++| `apps/admin/src/app/page.tsx`, `inbox/page.tsx`, `inbox/[id]/page.tsx`, `components/InboxView.tsx` | passam a usar dados reais; mesmas classes CSS | Médio (idem) |
++| `apps/admin/src/styles/admin.css` | acrescentadas regras no fim (login, ligações como separadores, paginação) | Baixo |
++| `apps/web/next.config.ts`, `apps/admin/next.config.ts` | CSP Report-Only + Permissions-Policy | Baixo/Médio |
++| `.env.example` (raiz, web, admin) | variáveis novas no fim | Baixo |
++| `package.json` (raiz) | script `test` inclui `scripts/` e `db/tests/` | Baixo |
++| `docs/DECISIONS.md` | entrada D5 no fim | Baixo |
++
++Tudo o resto são ficheiros **novos**. **Nenhum ficheiro de páginas públicas, componentes visuais, animações, `layout.tsx` do site, `loading.tsx` ou `contract.ts` foi alterado.**
++
++## Passos propostos (a executar pelo proprietário ou com a sua autorização)
++1. No repositório oficial: commitar a Fase 2 validada e criar a tag (F-08). Fazer cópia de segurança (`git bundle create fase2.bundle --all`).
++2. Criar a branch `fase-3` a partir desse commit.
++3. Trazer o trabalho: `git am --3way fase-3-patches/*.patch` (ou `git fetch` do repositório de trabalho e `git cherry-pick`). Em caso de conflito: **parar, não usar `--force`/`reset --hard`**, resolver ficheiro a ficheiro.
++4. Correr `pnpm install --frozen-lockfile` (o lockfile só muda quando o driver for aprovado e instalado) e `pnpm check`.
++5. Só depois, se o proprietário concordar, descontinuar o repositório de trabalho.
++
++Se o commit oficial da Fase 2 já incluir as correcções F-03/F-04/F-05, não há sobreposição com a Fase 3 (ficheiros diferentes).
+diff --git a/docs/FASE-3-PROGRESSO.md b/docs/FASE-3-PROGRESSO.md
+index 7532986..05bf94d 100644
+--- a/docs/FASE-3-PROGRESSO.md
++++ b/docs/FASE-3-PROGRESSO.md
+@@ -1,33 +1,52 @@
+-# Fase 3 — Estado de execução (08/12/2026)
++# Fase 3 — Estado de execução
+ 
+-Base: `ASVATH-SITE-fase2-auditoria-final.zip` (indicada pelo proprietário). Ponto de recuperação: tag `fase-2-base-validada`; trabalho na branch `fase-3`.
+-Legenda: **IT** implementado e testado · **INT** implementado, não testado integralmente · **EXT** pendente de configuração externa · **DEC** pendente de decisão · **NI** não implementado.
++Última actualização: 08/12/2026 (2.ª sessão). Base: `ASVATH-SITE-fase2-auditoria-final.zip`. Recuperação: tag `fase-2-base-validada`; trabalho na branch `fase-3`. Integração com o repositório oficial: ver `FASE-3-PLANO-INTEGRACAO.md` (proposta, não aplicada).
+ 
+-## Aviso sobre a base
+-O ZIP oficial não inclui `.git`. O commit/tag foram criados **a partir desse ZIP** (histórico novo: não contém o commit da Fase 1 nem o remoto GitHub). É preciso reconciliar com o repositório do proprietário (opções no relatório da sessão: aplicar os patches `fase-3-patches` sobre o repositório do proprietário, ou adoptar este repositório). A auditoria da Fase 2 listava correcções (F-03, F-04/F-05) que **não estão neste ZIP**; se o proprietário as aplicou, vêm noutro commit — a Fase 3 não toca nos ficheiros envolvidos (`loading.tsx`, `Reveal`).
+-
+-## Limitações do ambiente desta sessão
+-Node 22 (projecto exige ≥ 24.12), **sem pnpm, sem `node_modules`, sem rede e sem PostgreSQL**. Por isso **não foram executados**: `pnpm install --frozen-lockfile`, `tsc`, ESLint, `next build`, testes contra PostgreSQL, testes de browser/e2e e regressão visual.
++**A Fase 3 NÃO está tecnicamente concluída.** Falta toda a validação em ambiente real (secção «Validação obrigatória»).
+ 
+-## Estado por requisito
++## Legenda
++**IMPL** implementado · **TEST-U** testado só em unidade/simulação (Node 22) · **NÃO TEST** não testado · **BLOQ** bloqueado · **DEC** pendente de decisão · **EXT** pendente de serviço externo · **NI** não implementado.
+ 
+-| Requisito | Estado | Nota |
++## Estado por funcionalidade
++| # | Funcionalidade | Estado |
+ |---|---|---|
+-| Ponto de recuperação Git + branch | IT | Ver aviso acima |
+-| Migrações 0001–0007 (esquema, papéis, constraints, funções) | **INT** | Revistas estaticamente (corrigidas colisões de nomes em PL/pgSQL); **nunca executadas**. Executor `scripts/db/migrate.mjs` também não testado |
+-| Papéis `asvath_*` e permissões | **INT** | Definidos em SQL; testes positivos/negativos **por escrever e executar** (lista em `docs/FASE-3-BASE-DE-DADOS.md`) |
+-| `POST /api/submissions`: validação servidor, normalização, honeypot, limites de corpo, origem, rate limit, idempotência, 201/422/429/503 | **INT** | Lógica pura **testada** (26 testes com BD simulada); não testado contra PostgreSQL nem num servidor Next real |
+-| Ligação `pg` | **EXT** | Driver por instalar (sem rede). `lib/server/db.ts` carrega-o dinamicamente |
+-| Formulário ligado ao backend | INT | Activa-se com `NEXT_PUBLIC_SUBMISSIONS_ENDPOINT=/api/submissions`; **nenhum ficheiro de UI foi alterado** |
+-| Hash de palavras-passe, tokens, CSRF, cookies, expiração, matriz de papéis | **IT (unidade)** | 10 testes. scrypt; Argon2id não verificável aqui |
+-| Login/logout, sessões em BD, middleware, rotas protegidas, primeiro administrador | NI | Próxima etapa |
+-| Painel com dados reais, estados, histórico | NI / DEC | Estados dependem de P16 |
+-| Outbox, worker, email | NI / EXT | Funções SQL escritas (INT); envio depende de fornecedor, remetente e destinatários |
+-| CSP, HSTS, Permissions-Policy | NI | HSTS depende de HTTPS confirmado |
+-| Auditoria (tabela imutável) | INT | SQL; sem escrita pela aplicação ainda |
+-| Backups e restauro | NI | Depende do plano Neon e de um teste real |
+-| Testes e2e, regressão visual, build | NI | Exigem ambiente com Node 24, pnpm, rede e Chromium |
+-
+-## Verificadores do projecto (executáveis aqui)
+-`node scripts/verify-foundation.mjs` e `node scripts/verify-site.mjs`: **passam** com as alterações (a instalação de `node_modules` não pôde ser verificada).
+-Testes unitários: web 55/55 (29 existentes + 26 novos), admin 10/10 (novos), design-tokens 7/7.
++| 1 | Login/logout, sessões (hash do token), expiração, CSRF, cookies, throttling | IMPL · TEST-U (armazenamento simulado) · NÃO TEST contra BD/Next/browser. Mecanismo provisório (scrypt) — **DEC P12** |
++| 2 | Protecção de rotas (middleware + `requireSession` em páginas/acções) | IMPL · NÃO TEST (sem servidor Next) |
++| 3 | Autorização por papéis (ADMIN/OPERATOR/READER) | IMPL · TEST-U · matriz **DEC** |
++| 4 | Primeiro administrador (CLI interactiva) | IMPL · TEST-U (lógica) · NÃO TEST contra BD |
++| 5 | Painel com dados reais (dashboard, caixa de entrada, detalhe) | IMPL · NÃO TEST (sem BD nem build); tipos verificados só de forma aproximada |
++| 6 | Pesquisa e filtros (SQL parametrizado, paginação) | IMPL · TEST-U (construção da consulta) · NÃO TEST contra BD |
++| 7 | Alteração de estados | IMPL (estados **provisórios**) · TEST-U · **DEC P16** (matriz de transições permissiva até aprovação) |
++| 8 | Histórico de alterações | IMPL (função SQL + leitura no detalhe) · NÃO TEST contra BD |
++| 9 | Outbox transaccional (na mesma transacção da submissão) | IMPL em SQL · teste de BD escrito · NÃO TEST |
++| 10 | Worker de notificações | IMPL (núcleo + execução única) · TEST-U · **BLOQ/EXT**: sem fornecedor, remetente nem destinatários aprovados — não reclama nada sem configuração |
++| 11 | CSP | **Report-Only** IMPL + endpoint de relatórios · TEST-U (configuração e resumo). Política estrita (nonce) **NI** |
++| 12 | `POST /api/submissions` e formulário | IMPL · TEST-U · NÃO TEST contra BD/Next. Activação: `NEXT_PUBLIC_SUBMISSIONS_ENDPOINT=/api/submissions` |
++| 13 | Migrações 0001–0007, papéis, auditoria imutável | IMPL em SQL · revistas estaticamente · **NÃO EXECUTADAS** · testes de permissões escritos, **não executados** |
++| 14 | Driver PostgreSQL `pg` | **EXT/DEC**: sem rede; por aprovar (decisão 15) e instalar; actualizar lockfile e `verify-site` |
++| 15 | HSTS | **BLOQ**: HTTPS/domínio por confirmar |
++| 16 | Backups e restauro | **NI** (depende do plano Neon, decisão 7) |
++| 17 | Retenção/eliminação, textos de privacidade | **DEC** 8 e 13 |
++| 18 | Testes e2e, regressão visual, build, ESLint, `pnpm install` | **NI/NÃO TEST** (exigem Node 24, pnpm, rede, Chromium) |
++| 19 | Deploy | **NI** (sem autorização de publicação) |
++
++## Testes executados nesta sessão (Node 22; **não são validação de produção**)
++| Suite | Resultado |
++|---|---|
++| `apps/web` | 59/59 (29 pré-existentes + 30 novos) |
++| `apps/admin` | 25/25 (todos novos) |
++| `packages/design-tokens` | 7/7 |
++| `scripts/` (worker, bootstrap) | 8/8 |
++| `db/tests` (permissões, idempotência, concorrência, constraints, rate limit) | 7 escritos · **7 skipped** (sem PostgreSQL) |
++| `verify-foundation`, `verify-site` | passam |
++| Verificação de tipos | **aproximada** com TypeScript 6 e stubs de React/Next (o `tsc` do projecto não correu): sem erros nos ficheiros novos, excepto os causados pelos stubs |
++
++## Validação obrigatória ainda por fazer (ambiente de referência)
++Node ≥ 24.12 · pnpm compatível com o lockfile · PostgreSQL 17 · rede · driver aprovado · BD de testes isolada:
++`pnpm install --frozen-lockfile` · `tsc` · ESLint · `next build` · migrações desde base vazia · `db/tests` com papéis reais · testes de autenticação, submissões, idempotência e outbox contra a BD · e2e de browser · regressão visual da Fase 2 · teste real de backup/restauro.
++
++## Decisões do proprietário que bloqueiam ou condicionam (resumo; detalhe em `FASE-3-DECISOES-PENDENTES.md`)
++Alojamento e região · domínio/DNS · fornecedor e remetente de email · destinatários · mecanismo de autenticação (scrypt provisório) · recuperação/2FA · estados e transições (P16) · retenção · anexos (desactivados) · regras dos campos · primeiro administrador · política de logs · textos legais · dependências externas (driver `pg`).
++
++## Aviso sobre a base
++O ZIP oficial não tinha `.git`; a tag e a branch foram criadas localmente a partir dele. As correcções F-03/F-04/F-05 da auditoria da Fase 2 não estão nesse ZIP; a Fase 3 não toca nos ficheiros envolvidos.
+diff --git a/docs/FASE-3-SEGURANCA.md b/docs/FASE-3-SEGURANCA.md
+new file mode 100644
+index 0000000..0a0b198
+--- /dev/null
++++ b/docs/FASE-3-SEGURANCA.md
+@@ -0,0 +1,22 @@
++# Fase 3 — Segurança (estado real)
++
++| Controlo | Estado |
++|---|---|
++| SQL parametrizado em todo o código novo; consultas de listagem com valores só em parâmetros; `ILIKE` com wildcards escapados | Implementado · testado (unidade) |
++| Validação servidor do formulário (tipos, chaves desconhecidas, NFC, controlos/bidi, tamanhos) | Implementado · testado (unidade) |
++| Honeypot, origem (`Sec-Fetch-Site`/`Origin`), tipo de conteúdo, limite de corpo, rate limit por HMAC do IP | Implementado · testado com BD simulada |
++| Idempotência e «nunca 201 sem gravação» | Implementado · lógica testada; **SQL não executado** |
++| XSS: conteúdo de clientes só como texto (React); sem `dangerouslySetInnerHTML` com dados | Implementado; sem teste de browser |
++| Autenticação, sessões, CSRF, cookies, permissões | Implementado · unidade testada; integração **não executada** |
++| Papéis de BD, `REVOKE`, `SECURITY DEFINER`, auditoria imutável | Implementado em SQL · testes escritos (`db/tests`) · **não executados** |
++| CSP | **Report-Only** (não bloqueia) + `/api/csp-report`; política estrita com nonce/hash **não implementada** (impacto de desempenho/visual por avaliar) |
++| Permissions-Policy | Implementado (enforcing) |
++| HSTS | **Não** implementado: requer HTTPS e domínio confirmados |
++| Segredos | Só em ambiente; `.env.example` sem valores; os verificadores do projecto passam |
++| Auditoria de dependências, SAST, testes de penetração | **Não executados** |
++
++## Limitações conhecidas
++- `TRUSTED_IP_HEADER`/IP real dependem do alojamento (D-02): sem isso todos partilham um balde de limite.
++- `script-src 'unsafe-inline'` no modo Report-Only (ver comentário em `next.config.ts`).
++- Painel: leituras de detalhe não são auditadas (política de logs, decisão 12, por aprovar).
++- Retenção/eliminação de dados (decisão 8) e textos de privacidade (decisão 13): pendentes.
+diff --git a/docs/FASE-3-TESTES.md b/docs/FASE-3-TESTES.md
+index 4f78939..ea84014 100644
+--- a/docs/FASE-3-TESTES.md
++++ b/docs/FASE-3-TESTES.md
+@@ -3,15 +3,17 @@
+ ## Executados nesta sessão (Node 22, sem BD, sem browser)
+ | Suite | Resultado |
+ |---|---|
+-| `apps/web` — `node --test "src/**/*.test.ts"` | 55/55 (29 pré-existentes + 26 novos: parse, handler, adaptador SQL) |
+-| `apps/admin` — `node --test "src/**/*.test.ts"` | 10/10 (auth: hash, tokens, expiração, CSRF, cookies, permissões) |
++| `apps/web` — `node --test "src/**/*.test.ts"` | 59/59 (29 pré-existentes + 30 novos: parse, handler, adaptador SQL, CSP) |
++| `apps/admin` — `node --test "src/**/*.test.ts"` | 25/25 (hash, tokens, expiração, CSRF, cookies, permissões, serviço de login/sessões, listagem/filtros, estados) |
++| `scripts/` — worker e bootstrap | 8/8 |
++| `db/tests` — permissões por papel real, idempotência, concorrência da outbox, constraints, rate limit | 7 escritos, **7 skipped** (sem PostgreSQL): **não executados** |
+ | `packages/design-tokens` | 7/7 |
+ | `scripts/verify-foundation.mjs`, `scripts/verify-site.mjs` | passam (instalação não verificada) |
+ 
+ Cobrem: 201 só após gravação; BD/limitador/segredo em falta ⇒ 503; 422/429/413/415/405/403/400; honeypot; idempotência (simulada); consulta SQL constante com dados só em parâmetros; log sem dados pessoais; compatibilidade das respostas com `parseSubmissionResponse` do cliente.
+ 
+ ## NÃO executados (requerem ambiente completo)
+-`pnpm install --frozen-lockfile`, `tsc`, ESLint, `next build`; migrações e permissões em PostgreSQL; concorrência; integração HTTP real; e2e/regressão visual (Chromium); testes de notificações, login e CSP. **Não há qualquer afirmação de que passam.**
++`pnpm install --frozen-lockfile`, `tsc`, ESLint, `next build`; migrações e permissões em PostgreSQL (testes escritos em `db/tests`); concorrência; integração HTTP real; e2e/regressão visual (Chromium); testes de notificações, login e CSP. **Não há qualquer afirmação de que passam.**
+ 
+ ## Comandos para o ambiente completo
+ ```
+-- 
+2.43.0
+

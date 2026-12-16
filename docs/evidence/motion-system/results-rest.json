@@ -1,0 +1,117 @@
+[
+  {
+    "n": "Scroll: elementos abaixo da dobra ficam armados",
+    "ok": true,
+    "d": "36 armados"
+  },
+  {
+    "n": "Scroll: a revelação começa antes de o elemento estar visível (aproximação)",
+    "ok": true,
+    "d": "{\"top\":836,\"vh\":800,\"reveal\":\"shown\"}"
+  },
+  {
+    "n": "Scroll: todos os elementos revelam e não ficam estilos presos",
+    "ok": true,
+    "d": "{\"pending\":0,\"shown\":36,\"stuck\":0}"
+  },
+  {
+    "n": "Cascata em secção: ≥4 elementos em ordem hierárquica com atrasos crescentes",
+    "ok": true,
+    "d": "0,70,120,150,200,200,200,200,200,200,280,410"
+  },
+  {
+    "n": "Cascata em secção: todos os movimentos se sobrepõem (início < fim do primeiro)",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Cascata em secção: último elemento começa em ≤ 700 ms (sem espera para ler)",
+    "ok": true,
+    "d": "410 ms"
+  },
+  {
+    "n": "Antecipação no scroll: título (máscara) recua antes de subir",
+    "ok": true,
+    "d": "{\"n\":3,\"offs\":[0,0.2,1],\"ty\":[7.65,9.01,0]}"
+  },
+  {
+    "n": "Movimento reduzido: modo none, nada armado, sem animações longas",
+    "ok": true,
+    "d": "{\"mo\":\"none\",\"reveal\":0,\"running\":0,\"hidden\":0}"
+  },
+  {
+    "n": "Movimento reduzido: hero completamente visível de imediato",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Movimento reduzido: nenhum conteúdo escondido ao percorrer a página",
+    "ok": true,
+    "d": "0 escondidos"
+  },
+  {
+    "n": "Movimento reduzido: sem erros",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Mobile: modo lite, título simples (ch-rise), desenho de scroll desligado, sem scroll horizontal",
+    "ok": true,
+    "d": "{\"mo\":\"lite\",\"over\":0,\"draw\":\"none\",\"h1\":\"ch-rise\"}"
+  },
+  {
+    "n": "Mobile: revelações em scroll sem recortes e com duração curta (≤ 500 ms)",
+    "ok": true,
+    "d": "{\"clip\":false,\"dur\":500}"
+  },
+  {
+    "n": "Mobile: sem scroll horizontal após percorrer a página; sem erros",
+    "ok": true,
+    "d": "overflow 0; "
+  },
+  {
+    "n": "Botão secundário: hover preenche da esquerda (0%→100%) e inverte a cor",
+    "ok": true,
+    "d": "0% 100% → 100% 100%; cor rgb(16, 16, 16)"
+  },
+  {
+    "n": "Botão primário: hover faz o brilho atravessar, a seta avança e o botão sobe",
+    "ok": true,
+    "d": "{\"ar\":\"130%\",\"svg\":\"matrix(1, 0, 0, 1, 4, 0)\",\"ty\":\"matrix(1, 0, 0, 1, 0, -2)\"}"
+  },
+  {
+    "n": "Botão: clique dá resposta de pressão (escala 0,97)",
+    "ok": true,
+    "d": "scale 0.97"
+  },
+  {
+    "n": "Imagem (placa do logótipo): hover eleva discretamente (−6px)",
+    "ok": true,
+    "d": "0px -6px"
+  },
+  {
+    "n": "Ligação: sublinhado cresce da esquerda no hover (0%→100%)",
+    "ok": true,
+    "d": "0% 1px → 100% 1px"
+  },
+  {
+    "n": "CLS / durante carregamento e scroll ≤ 0,02",
+    "ok": true,
+    "d": "0.0000"
+  },
+  {
+    "n": "CLS /grafica durante carregamento e scroll ≤ 0,02",
+    "ok": true,
+    "d": "0.0000"
+  },
+  {
+    "n": "CLS /vinil durante carregamento e scroll ≤ 0,02",
+    "ok": true,
+    "d": "0.0000"
+  },
+  {
+    "n": "CLS /farmacia durante carregamento e scroll ≤ 0,02",
+    "ok": true,
+    "d": "0.0000"
+  }
+]

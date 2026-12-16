@@ -3,6 +3,7 @@
 import { animate } from "motion/react";
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { currentMotionMode } from "@/lib/motion/probe";
 
 /**
  * Transição por fragmentação e reconstrução ao entrar ou sair de uma área (Gráfica, Aplicação de vinil, Farmácia, Serralharia, Rolote, Higienização).
@@ -75,8 +76,10 @@ export function PageTransitions() {
       const from = paletteFor(pathRef.current);
       const to = paletteFor(target);
       const narrow = window.innerWidth < 700;
-      const cols = narrow ? 5 : 9;
-      const rows = narrow ? 9 : 6;
+      // Modo lite (telemovel/equipamento fraco): 24 fragmentos em vez de 45-54 (cada um e uma animacao em JS na thread principal).
+      const lite = currentMotionMode() === "lite";
+      const cols = narrow ? (lite ? 4 : 5) : lite ? 6 : 9;
+      const rows = narrow ? (lite ? 6 : 9) : lite ? 4 : 6;
       const rand = rng(cols * 131 + rows * 17 + target.length);
 
       let overlay: HTMLDivElement | null = null;

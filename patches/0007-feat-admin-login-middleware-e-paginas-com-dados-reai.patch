@@ -1,0 +1,778 @@
+From 75122b30e9515b33977174db5d1d39ede89b27b2 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 23:04:22 +0000
+Subject: [PATCH 07/11] feat(admin): login, middleware e paginas com dados
+ reais (dashboard, caixa de entrada, detalhe, estados)
+
+---
+ apps/admin/src/app/acesso-negado/page.tsx |  10 ++
+ apps/admin/src/app/inbox/[id]/actions.ts  |  23 ++++
+ apps/admin/src/app/inbox/[id]/page.tsx    | 160 ++++++++++++++++------
+ apps/admin/src/app/inbox/page.tsx         |  29 +++-
+ apps/admin/src/app/layout.tsx             |  17 ++-
+ apps/admin/src/app/login/LoginForm.tsx    |  23 ++++
+ apps/admin/src/app/login/actions.ts       |  41 ++++++
+ apps/admin/src/app/login/page.tsx         |  17 +++
+ apps/admin/src/app/page.tsx               |  55 +++++---
+ apps/admin/src/components/AdminShell.tsx  |  20 ++-
+ apps/admin/src/components/InboxView.tsx   | 114 +++++++++------
+ apps/admin/src/middleware.ts              |  20 +++
+ apps/admin/src/styles/admin.css           |   9 ++
+ 13 files changed, 429 insertions(+), 109 deletions(-)
+ create mode 100644 apps/admin/src/app/acesso-negado/page.tsx
+ create mode 100644 apps/admin/src/app/inbox/[id]/actions.ts
+ create mode 100644 apps/admin/src/app/login/LoginForm.tsx
+ create mode 100644 apps/admin/src/app/login/actions.ts
+ create mode 100644 apps/admin/src/app/login/page.tsx
+ create mode 100644 apps/admin/src/middleware.ts
+
+diff --git a/apps/admin/src/app/acesso-negado/page.tsx b/apps/admin/src/app/acesso-negado/page.tsx
+new file mode 100644
+index 0000000..20c0441
+--- /dev/null
++++ b/apps/admin/src/app/acesso-negado/page.tsx
+@@ -0,0 +1,10 @@
++export const metadata = { title: "Acesso negado" };
++
++export default function Forbidden() {
++  return (
++    <section className="panel">
++      <h1>Acesso negado</h1>
++      <p>A sua conta não tem permissão para esta área.</p>
++    </section>
++  );
++}
+diff --git a/apps/admin/src/app/inbox/[id]/actions.ts b/apps/admin/src/app/inbox/[id]/actions.ts
+new file mode 100644
+index 0000000..7199fa9
+--- /dev/null
++++ b/apps/admin/src/app/inbox/[id]/actions.ts
+@@ -0,0 +1,23 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++import { redirect } from "next/navigation";
++import { loadPool } from "@/lib/server/db";
++import { authSecret, requireSession } from "@/lib/server/context";
++import { verifyCsrf } from "@/lib/server/auth/session";
++import { UUID_RE, changeStatus } from "@/lib/server/inbox/service";
++import { createStatusStore } from "@/lib/server/pg-stores";
++
++export async function changeStatusAction(formData: FormData): Promise<void> {
++  const session = await requireSession("submissions.change_status");
++  const secret = authSecret();
++  const id = formData.get("id");
++  const to = formData.get("to");
++  if (!secret || !verifyCsrf(formData.get("csrf"), session.idHash, secret) || typeof id !== "string" || typeof to !== "string") {
++    redirect("/acesso-negado");
++  }
++  if (!UUID_RE.test(id)) redirect("/inbox");
++  const result = await changeStatus({ actor: { id: session.user.id, role: session.user.role }, submissionId: id, to }, createStatusStore(await loadPool()));
++  revalidatePath(`/inbox/${id}`);
++  redirect(`/inbox/${id}${result.ok ? "" : `?erro=${result.reason}`}`);
++}
+diff --git a/apps/admin/src/app/inbox/[id]/page.tsx b/apps/admin/src/app/inbox/[id]/page.tsx
+index 96aec6f..dbe44c5 100644
+--- a/apps/admin/src/app/inbox/[id]/page.tsx
++++ b/apps/admin/src/app/inbox/[id]/page.tsx
+@@ -1,12 +1,52 @@
+ import Link from "next/link";
++import { notFound } from "next/navigation";
++import { categoryLabel } from "@/lib/model";
++import { STATUS_BY_CATEGORY, statusLabel } from "@/lib/status-labels";
++import { formatDateTime, interestLabel, quoteServiceLabel } from "@/lib/service-labels";
++import { loadPool } from "@/lib/server/db";
++import { loadDetail } from "@/lib/server/pg-stores";
++import type { DetailData } from "@/lib/server/pg-stores";
++import { requireSession } from "@/lib/server/context";
++import { can } from "@/lib/server/auth/permissions";
++import { UUID_RE } from "@/lib/server/inbox/service";
++import { changeStatusAction } from "./actions";
+ 
+ export const metadata = { title: "Detalhe da submissão" };
++export const dynamic = "force-dynamic";
+ 
+ const dash = "—";
++const notificationLabel: Record<string, string> = { PENDING: "Pendente", SENDING: "A enviar", SENT: "Enviada", FAILED: "Falhou" };
++const errors: Record<string, string> = {
++  forbidden: "Não tem permissão para alterar o estado.",
++  invalid_status: "Estado inválido para esta submissão.",
++  not_found: "Submissão não encontrada.",
++  invalid_id: "Referência inválida.",
++  unavailable: "Não foi possível guardar a alteração. Tente novamente.",
++};
+ 
+-export default async function SubmissionDetail({ params }: { params: Promise<{ id: string }> }) {
++export default async function SubmissionDetail({
++  params,
++  searchParams,
++}: {
++  params: Promise<{ id: string }>;
++  searchParams: Promise<Record<string, string | string[] | undefined>>;
++}) {
++  const session = await requireSession("submissions.read");
+   const { id } = await params;
+-  const ref = id.slice(0, 64);
++  if (!UUID_RE.test(id)) notFound();
++  const erro = (await searchParams).erro;
++
++  let d: DetailData | null = null;
++  let failed = false;
++  try {
++    d = await loadDetail(await loadPool(), id);
++  } catch {
++    failed = true;
++  }
++  if (!d && !failed) notFound();
++
++  const canChange = can(session.user.role, "submissions.change_status");
++  const isQuote = d?.category === "QUOTE_REQUEST";
+ 
+   return (
+     <>
+@@ -14,54 +54,88 @@ export default async function SubmissionDetail({ params }: { params: Promise<{ i
+         <Link href="/inbox">Caixa de entrada</Link> <span aria-hidden="true">/</span> <span>Detalhe</span>
+       </nav>
+       <header className="page-head">
+-        <p className="eyebrow">Submissão</p>
+-        <h1>Referência {ref}</h1>
++        <p className="eyebrow">{d ? categoryLabel[d.category] : "Submissão"}</p>
++        <h1>Referência {id.slice(0, 8)}</h1>
+       </header>
+ 
+-      <p className="notice" role="status">
+-        Nenhum registo carregado: esta interface ainda não está ligada à base de dados (Fase 3).
+-      </p>
++      {failed || !d ? <p className="notice" role="alert">Não foi possível ler a base de dados.</p> : null}
++      {typeof erro === "string" && errors[erro] ? <p className="notice" role="alert">{errors[erro]}</p> : null}
+ 
+-      <div className="detail-grid">
+-        <section className="panel" aria-labelledby="d-contact">
+-          <h2 id="d-contact">Contacto</h2>
+-          <dl className="kv">
+-            <div><dt>Nome</dt><dd>{dash}</dd></div>
+-            <div><dt>Telefone</dt><dd>{dash}</dd></div>
+-            <div><dt>Email</dt><dd>{dash}</dd></div>
+-            <div><dt>Categoria</dt><dd>{dash}</dd></div>
+-            <div><dt>Recebido em</dt><dd>{dash}</dd></div>
+-          </dl>
+-        </section>
++      {d ? (
++        <div className="detail-grid">
++          <section className="panel" aria-labelledby="d-contact">
++            <h2 id="d-contact">Contacto</h2>
++            <dl className="kv">
++              <div><dt>Nome</dt><dd>{d.name}</dd></div>
++              <div><dt>Telefone</dt><dd>{d.phone ?? dash}</dd></div>
++              <div><dt>Email</dt><dd>{d.email ?? dash}</dd></div>
++              <div><dt>Categoria</dt><dd>{categoryLabel[d.category]}</dd></div>
++              <div><dt>Recebido em</dt><dd>{formatDateTime(d.createdAt)}</dd></div>
++            </dl>
++          </section>
+ 
+-        <section className="panel" aria-labelledby="d-quote">
+-          <h2 id="d-quote">Pedido de orçamento</h2>
+-          <dl className="kv">
+-            <div><dt>Tipo de serviço</dt><dd>{dash}</dd></div>
+-            <div><dt>Medidas</dt><dd>{dash}</dd></div>
+-            <div><dt>Quantidade</dt><dd>{dash}</dd></div>
+-            <div><dt>Prazo pretendido</dt><dd>{dash}</dd></div>
+-          </dl>
+-        </section>
++          <section className="panel" aria-labelledby="d-quote">
++            <h2 id="d-quote">{isQuote ? "Pedido de orçamento" : "Assunto"}</h2>
++            <dl className="kv">
++              {isQuote ? (
++                <>
++                  <div><dt>Tipo de serviço</dt><dd>{quoteServiceLabel(d.quoteServiceType) ?? dash}</dd></div>
++                  <div><dt>Medidas</dt><dd>{d.quoteMeasures ?? dash}</dd></div>
++                  <div><dt>Quantidade</dt><dd>{d.quoteQuantity ?? dash}</dd></div>
++                  <div><dt>Prazo pretendido</dt><dd>{d.quoteDeadline ?? dash}</dd></div>
++                </>
++              ) : (
++                <div><dt>Serviço de interesse</dt><dd>{interestLabel(d.serviceInterest) ?? dash}</dd></div>
++              )}
++            </dl>
++          </section>
+ 
+-        <section className="panel wide" aria-labelledby="d-msg">
+-          <h2 id="d-msg">Mensagem</h2>
+-          <p className="muted">{dash}</p>
+-        </section>
++          <section className="panel wide" aria-labelledby="d-msg">
++            <h2 id="d-msg">Mensagem</h2>
++            {/* texto puro: o React escapa o conteúdo; nunca HTML injectado */}
++            <p className="muted" style={{ whiteSpace: "pre-wrap" }}>{d.message ?? dash}</p>
++          </section>
+ 
+-        <section className="panel" aria-labelledby="d-status">
+-          <h2 id="d-status">Estado e histórico</h2>
+-          <p className="muted">Estado atual: {dash}</p>
+-          <ol className="timeline" aria-label="Histórico de operações">
+-            <li className="muted">Sem operações registadas.</li>
+-          </ol>
+-        </section>
++          <section className="panel" aria-labelledby="d-status">
++            <h2 id="d-status">Estado e histórico</h2>
++            <p className="muted">Estado atual: {statusLabel(d.category, d.status)}</p>
++            {canChange ? (
++              <form action={changeStatusAction} className="status-form">
++                <input type="hidden" name="csrf" value={session.csrfToken} />
++                <input type="hidden" name="id" value={d.id} />
++                <div className="field">
++                  <label htmlFor="to">Novo estado (provisórios)</label>
++                  <select id="to" name="to" defaultValue="" required>
++                    <option value="" disabled>Escolha…</option>
++                    {STATUS_BY_CATEGORY[d.category].filter((s) => s.code !== d.status).map((s) => (
++                      <option key={s.code} value={s.code}>{s.label}</option>
++                    ))}
++                  </select>
++                </div>
++                <button type="submit" className="tab">Guardar estado</button>
++              </form>
++            ) : null}
++            <ol className="timeline" aria-label="Histórico de operações">
++              {d.history.length === 0 ? (
++                <li className="muted">Sem alterações de estado registadas.</li>
++              ) : (
++                d.history.map((h, i) => (
++                  <li key={i}>
++                    {formatDateTime(h.at)} · {h.from ? `${statusLabel(d.category, h.from)} → ` : ""}{statusLabel(d.category, h.to)} · {h.actor ?? "sistema"}
++                  </li>
++                ))
++              )}
++            </ol>
++          </section>
+ 
+-        <section className="panel" aria-labelledby="d-mail">
+-          <h2 id="d-mail">Notificação por email</h2>
+-          <p className="muted">Estado de envio: {dash}</p>
+-        </section>
+-      </div>
++          <section className="panel" aria-labelledby="d-mail">
++            <h2 id="d-mail">Notificação por email</h2>
++            <p className="muted">
++              Estado de envio: {d.notification ? `${notificationLabel[d.notification.status] ?? d.notification.status} (${d.notification.attempts} tentativa(s))` : dash}
++            </p>
++          </section>
++        </div>
++      ) : null}
+     </>
+   );
+ }
+diff --git a/apps/admin/src/app/inbox/page.tsx b/apps/admin/src/app/inbox/page.tsx
+index 4f9e1ca..0a992c0 100644
+--- a/apps/admin/src/app/inbox/page.tsx
++++ b/apps/admin/src/app/inbox/page.tsx
+@@ -1,14 +1,37 @@
+ import { InboxView } from "@/components/InboxView";
+ import { categoryFromParam } from "@/lib/model";
++import { loadPool } from "@/lib/server/db";
++import { requireSession } from "@/lib/server/context";
++import { PAGE_SIZE, buildListQuery } from "@/lib/server/inbox/service";
++import { mapListRow } from "@/lib/server/pg-stores";
++import type { ListRow } from "@/lib/server/pg-stores";
+ 
+ export const metadata = { title: "Caixa de entrada" };
++export const dynamic = "force-dynamic";
+ 
+ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
++const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+ 
+ export default async function InboxPage({ searchParams }: { searchParams: SearchParams }) {
++  await requireSession("submissions.read");
+   const sp = await searchParams;
+-  const raw = sp.categoria;
+-  const initial = categoryFromParam(Array.isArray(raw) ? raw[0] : raw);
++  const category = categoryFromParam(one(sp.categoria));
++  const status = one(sp.estado).slice(0, 40);
++  const query = one(sp.q).slice(0, 100);
++  const page = Math.max(1, Math.min(10_000, Number.parseInt(one(sp.pagina), 10) || 1));
++
++  const q = buildListQuery({ category: category === "ALL" ? undefined : category, status, q: query, page });
++  let rows: ListRow[] = [];
++  let total = 0;
++  let error = false;
++  try {
++    const pool = await loadPool();
++    const [list, count] = await Promise.all([pool.query(q.text, q.values), pool.query(q.countText, q.countValues)]);
++    rows = list.rows.map(mapListRow).filter((r): r is ListRow => r !== null);
++    total = typeof count.rows[0]?.total === "number" ? count.rows[0].total : rows.length;
++  } catch {
++    error = true;
++  }
+ 
+   return (
+     <>
+@@ -16,7 +39,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Search
+         <p className="eyebrow">Caixa de entrada</p>
+         <h1>Submissões</h1>
+       </header>
+-      <InboxView initialCategory={initial} />
++      <InboxView category={category} status={status} query={query} page={page} pageSize={PAGE_SIZE} total={total} rows={rows} error={error} />
+     </>
+   );
+ }
+diff --git a/apps/admin/src/app/layout.tsx b/apps/admin/src/app/layout.tsx
+index 2c19685..725019e 100644
+--- a/apps/admin/src/app/layout.tsx
++++ b/apps/admin/src/app/layout.tsx
+@@ -3,6 +3,8 @@ import { IBM_Plex_Mono, Manrope } from "next/font/google";
+ import "@asvath/design-tokens/tokens.css";
+ import "@/styles/admin.css";
+ import { AdminShell } from "@/components/AdminShell";
++import { currentSession } from "@/lib/server/context";
++import { logoutAction } from "@/app/login/actions";
+ 
+ const body = Manrope({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+@@ -15,11 +17,22 @@ export const metadata: Metadata = {
+ 
+ export const viewport: Viewport = { themeColor: "#101010", width: "device-width", initialScale: 1 };
+ 
+-export default function RootLayout({ children }: { children: React.ReactNode }) {
++export const dynamic = "force-dynamic";
++
++export default async function RootLayout({ children }: { children: React.ReactNode }) {
++  const session = await currentSession();
+   return (
+     <html lang="pt-PT" className={`${body.variable} ${mono.variable}`}>
+       <body>
+-        <AdminShell>{children}</AdminShell>
++        {session ? (
++          <AdminShell user={{ name: session.user.name, role: session.user.role }} csrf={session.csrfToken} logoutAction={logoutAction}>
++            {children}
++          </AdminShell>
++        ) : (
++          <div data-theme="light">
++            <main id="conteudo" tabIndex={-1}>{children}</main>
++          </div>
++        )}
+       </body>
+     </html>
+   );
+diff --git a/apps/admin/src/app/login/LoginForm.tsx b/apps/admin/src/app/login/LoginForm.tsx
+new file mode 100644
+index 0000000..a3b895a
+--- /dev/null
++++ b/apps/admin/src/app/login/LoginForm.tsx
+@@ -0,0 +1,23 @@
++"use client";
++
++import { useActionState } from "react";
++import { loginAction } from "./actions";
++import type { LoginState } from "./actions";
++
++export function LoginForm() {
++  const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
++  return (
++    <form action={action} className="filters login-form" aria-label="Iniciar sessão">
++      <div className="field">
++        <label htmlFor="email">Email</label>
++        <input id="email" name="email" type="email" autoComplete="username" required maxLength={254} />
++      </div>
++      <div className="field">
++        <label htmlFor="password">Palavra-passe</label>
++        <input id="password" name="password" type="password" autoComplete="current-password" required maxLength={128} />
++      </div>
++      {state.error ? <p className="notice" role="alert">{state.error}</p> : null}
++      <button type="submit" className="tab" disabled={pending} aria-pressed="true">{pending ? "A entrar…" : "Entrar"}</button>
++    </form>
++  );
++}
+diff --git a/apps/admin/src/app/login/actions.ts b/apps/admin/src/app/login/actions.ts
+new file mode 100644
+index 0000000..0390acb
+--- /dev/null
++++ b/apps/admin/src/app/login/actions.ts
+@@ -0,0 +1,41 @@
++"use server";
++
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++import { authDeps, isSecure, authSecret, requestIp } from "@/lib/server/context";
++import { login, logout } from "@/lib/server/auth/service";
++import { cookieName, verifyCsrf } from "@/lib/server/auth/session";
++import { currentSession } from "@/lib/server/context";
++
++export interface LoginState { error?: string }
++
++export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
++  const email = formData.get("email");
++  const password = formData.get("password");
++  if (typeof email !== "string" || typeof password !== "string") return { error: "Credenciais inválidas." };
++  const deps = await authDeps().catch(() => null);
++  if (!deps) return { error: "Serviço indisponível. Tente mais tarde." };
++
++  const r = await login({ email, password, ip: await requestIp() }, deps);
++  if (!r.ok) {
++    if (r.reason === "rate_limited") return { error: `Demasiadas tentativas. Tente novamente dentro de ${Math.max(1, Math.ceil((r.retryAfterSeconds ?? 60) / 60))} min.` };
++    if (r.reason === "unavailable") return { error: "Serviço indisponível. Tente mais tarde." };
++    return { error: "Credenciais inválidas." };
++  }
++  (await cookies()).set(cookieName(isSecure()), r.token, { httpOnly: true, secure: isSecure(), sameSite: "strict", path: "/", maxAge: r.maxAgeSeconds });
++  redirect("/");
++}
++
++export async function logoutAction(formData: FormData): Promise<void> {
++  const jar = await cookies();
++  const token = jar.get(cookieName(isSecure()))?.value;
++  const session = await currentSession();
++  const secret = authSecret();
++  // Só revoga com CSRF válido; o cookie é sempre limpo (logout nunca falha para o utilizador).
++  if (session && secret && verifyCsrf(formData.get("csrf"), session.idHash, secret)) {
++    const deps = await authDeps().catch(() => null);
++    if (deps) await logout(token, deps);
++  }
++  jar.set(cookieName(isSecure()), "", { httpOnly: true, secure: isSecure(), sameSite: "strict", path: "/", maxAge: 0 });
++  redirect("/login");
++}
+diff --git a/apps/admin/src/app/login/page.tsx b/apps/admin/src/app/login/page.tsx
+new file mode 100644
+index 0000000..1b64c94
+--- /dev/null
++++ b/apps/admin/src/app/login/page.tsx
+@@ -0,0 +1,17 @@
++import { redirect } from "next/navigation";
++import { currentSession } from "@/lib/server/context";
++import { LoginForm } from "./LoginForm";
++
++export const metadata = { title: "Iniciar sessão" };
++export const dynamic = "force-dynamic";
++
++export default async function LoginPage() {
++  if (await currentSession()) redirect("/");
++  return (
++    <section className="panel login" aria-labelledby="login-h">
++      <p className="eyebrow">Acesso restrito</p>
++      <h1 id="login-h">Iniciar sessão</h1>
++      <LoginForm />
++    </section>
++  );
++}
+diff --git a/apps/admin/src/app/page.tsx b/apps/admin/src/app/page.tsx
+index 7fedeed..c6d16dd 100644
+--- a/apps/admin/src/app/page.tsx
++++ b/apps/admin/src/app/page.tsx
+@@ -1,14 +1,29 @@
+ import Link from "next/link";
++import { loadPool } from "@/lib/server/db";
++import { loadDashboard } from "@/lib/server/pg-stores";
++import { requireSession } from "@/lib/server/context";
++import { categoryLabel } from "@/lib/model";
++import { statusLabel } from "@/lib/status-labels";
++import { formatDateTime } from "@/lib/service-labels";
+ 
+ export const metadata = { title: "Painel" };
++export const dynamic = "force-dynamic";
+ 
+-const cards = [
+-  { label: "Mensagens novas", href: "/inbox?categoria=mensagens" },
+-  { label: "Pedidos de orçamento em aberto", href: "/inbox?categoria=orcamentos" },
+-  { label: "Notificações com falha", href: "/inbox" },
+-] as const;
++export default async function Dashboard() {
++  await requireSession("submissions.read");
++  let data: Awaited<ReturnType<typeof loadDashboard>> | null = null;
++  try {
++    data = await loadDashboard(await loadPool());
++  } catch {
++    data = null;
++  }
++
++  const cards = [
++    { label: "Mensagens novas", href: "/inbox?categoria=mensagens&estado=NEW", value: data?.newMessages },
++    { label: "Pedidos de orçamento em aberto", href: "/inbox?categoria=orcamentos", value: data?.openQuotes },
++    { label: "Notificações com falha", href: "/inbox", value: data?.failedNotifications },
++  ];
+ 
+-export default function Dashboard() {
+   return (
+     <>
+       <header className="page-head">
+@@ -16,30 +31,36 @@ export default function Dashboard() {
+         <h1>Visão geral</h1>
+       </header>
+ 
++      {data ? null : <p className="notice" role="alert">Não foi possível ler a base de dados. Os valores abaixo não estão disponíveis.</p>}
++
+       <section aria-labelledby="resumo">
+         <h2 id="resumo" className="sr-only">Resumo</h2>
+         <ul className="stat-grid">
+           {cards.map((c) => (
+             <li key={c.label} className="stat">
+               <Link href={c.href}>
+-                <span className="stat-value" aria-label="sem dados">—</span>
++                <span className="stat-value" aria-label={c.value === undefined ? "sem dados" : undefined}>{c.value ?? "—"}</span>
+                 <span className="stat-label">{c.label}</span>
+               </Link>
+             </li>
+           ))}
+         </ul>
+-        <p className="footnote">Sem ligação à base de dados: os valores só existirão quando a Fase 3 estiver integrada.</p>
++        <p className="footnote">«Em aberto» inclui Recebido, Em análise, A aguardar informação e Orçamento enviado (definição provisória, a confirmar em P16).</p>
+       </section>
+ 
+-      <section aria-labelledby="previsto" className="panel">
+-        <h2 id="previsto">O que este painel vai gerir</h2>
+-        <ul className="bullets">
+-          <li>Mensagens de contacto e pedidos de orçamento numa caixa de entrada com categorias distintas.</li>
+-          <li>Pesquisa, filtros e detalhe de cada submissão.</li>
+-          <li>Estados e histórico de operações.</li>
+-          <li>Estado das notificações por email.</li>
+-        </ul>
+-        <p className="footnote">Autenticação e autorização: pendentes (P12). Não expor esta aplicação publicamente até estarem implementadas.</p>
++      <section aria-labelledby="recentes" className="panel">
++        <h2 id="recentes">Submissões recentes</h2>
++        {data && data.recent.length > 0 ? (
++          <ul className="bullets">
++            {data.recent.map((r) => (
++              <li key={r.id}>
++                <Link href={`/inbox/${r.id}`}>{r.name}</Link> · {categoryLabel[r.category]} · {statusLabel(r.category, r.status)} · {formatDateTime(r.createdAt)}
++              </li>
++            ))}
++          </ul>
++        ) : (
++          <p className="muted">Sem submissões registadas.</p>
++        )}
+       </section>
+     </>
+   );
+diff --git a/apps/admin/src/components/AdminShell.tsx b/apps/admin/src/components/AdminShell.tsx
+index 0ece1a4..7e1bbb2 100644
+--- a/apps/admin/src/components/AdminShell.tsx
++++ b/apps/admin/src/components/AdminShell.tsx
+@@ -15,7 +15,19 @@ const quick = [
+   { href: "/inbox?categoria=orcamentos", label: "Pedidos de orçamento" },
+ ] as const;
+ 
+-export function AdminShell({ children }: { children: ReactNode }) {
++const roleLabel = { ADMIN: "Administrador", OPERATOR: "Operador", READER: "Leitor" } as const;
++
++export function AdminShell({
++  children,
++  user,
++  csrf,
++  logoutAction,
++}: {
++  children: ReactNode;
++  user: { name: string; role: keyof typeof roleLabel };
++  csrf: string;
++  logoutAction: (formData: FormData) => void | Promise<void>;
++}) {
+   const pathname = usePathname();
+   const [open, setOpen] = useState(false);
+ 
+@@ -63,8 +75,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
+             {open ? "Fechar menu" : "Menu"}
+           </button>
+           <p className="preview-banner" role="note">
+-            Pré-visualização da interface · sem autenticação · sem dados reais
++            {user.name} · {roleLabel[user.role]}
+           </p>
++          <form action={logoutAction}>
++            <input type="hidden" name="csrf" value={csrf} />
++            <button type="submit" className="tab">Terminar sessão</button>
++          </form>
+         </header>
+         <main id="conteudo" tabIndex={-1}>
+           {children}
+diff --git a/apps/admin/src/components/InboxView.tsx b/apps/admin/src/components/InboxView.tsx
+index 65548aa..b25dee5 100644
+--- a/apps/admin/src/components/InboxView.tsx
++++ b/apps/admin/src/components/InboxView.tsx
+@@ -1,53 +1,65 @@
+-"use client";
+-
+-import { useId, useState } from "react";
+-import { categoryFilters, proposedStatuses } from "@/lib/model";
++import Link from "next/link";
++import { categoryFilters, categoryLabel } from "@/lib/model";
+ import type { CategoryFilter } from "@/lib/model";
++import { STATUS_BY_CATEGORY, statusLabel } from "@/lib/status-labels";
++import { formatDateTime, interestLabel, quoteServiceLabel } from "@/lib/service-labels";
++import type { ListRow } from "@/lib/server/pg-stores";
++
++export interface InboxProps {
++  category: CategoryFilter;
++  status: string;
++  query: string;
++  page: number;
++  pageSize: number;
++  total: number;
++  rows: ListRow[];
++  error: boolean;
++}
+ 
+-export function InboxView({ initialCategory }: { initialCategory: CategoryFilter }) {
+-  const base = useId();
+-  const [category, setCategory] = useState<CategoryFilter>(initialCategory);
+-  const [query, setQuery] = useState("");
+-  const [status, setStatus] = useState("");
++function href(p: { category: CategoryFilter; status?: string; q?: string; page?: number }): string {
++  const u = new URLSearchParams();
++  const param = categoryFilters.find((c) => c.value === p.category)?.param;
++  if (param) u.set("categoria", param);
++  if (p.status) u.set("estado", p.status);
++  if (p.q) u.set("q", p.q);
++  if (p.page && p.page > 1) u.set("pagina", String(p.page));
++  const s = u.toString();
++  return s ? `/inbox?${s}` : "/inbox";
++}
+ 
+-  const statuses = proposedStatuses[category];
++/** Componente de servidor: filtros por GET (sem JavaScript), dados reais da base de dados. */
++export function InboxView({ category, status, query, page, pageSize, total, rows, error }: InboxProps) {
++  const statuses = category === "ALL" ? [] : STATUS_BY_CATEGORY[category];
+   const activeLabel = categoryFilters.find((c) => c.value === category)?.label ?? "Todas";
++  const param = categoryFilters.find((c) => c.value === category)?.param ?? "";
++  const pages = Math.max(1, Math.ceil(total / pageSize));
+ 
+   return (
+     <div className="inbox">
+       <div role="group" aria-label="Categoria" className="tabs">
+         {categoryFilters.map((c) => (
+-          <button
+-            key={c.value}
+-            type="button"
+-            className="tab"
+-            aria-pressed={category === c.value}
+-            onClick={() => {
+-              setCategory(c.value);
+-              setStatus("");
+-            }}
+-          >
++          <Link key={c.value} className="tab" href={href({ category: c.value })} aria-current={category === c.value ? "true" : undefined}>
+             {c.label}
+-          </button>
++          </Link>
+         ))}
+       </div>
+ 
+-      <form className="filters" role="search" onSubmit={(e) => e.preventDefault()} aria-label="Pesquisar e filtrar submissões">
++      <form className="filters" role="search" method="get" action="/inbox" aria-label="Pesquisar e filtrar submissões">
++        {param ? <input type="hidden" name="categoria" value={param} /> : null}
+         <div className="field">
+-          <label htmlFor={`${base}-q`}>Pesquisar</label>
+-          <input id={`${base}-q`} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome, telefone, email ou referência" />
++          <label htmlFor="q">Pesquisar</label>
++          <input id="q" name="q" type="search" defaultValue={query} maxLength={100} placeholder="Nome, telefone, email ou referência" />
+         </div>
+         <div className="field">
+-          <label htmlFor={`${base}-s`}>Estado (propostos)</label>
+-          <select id={`${base}-s`} value={status} onChange={(e) => setStatus(e.target.value)} disabled={statuses.length === 0}>
++          <label htmlFor="estado">Estado (provisórios)</label>
++          <select id="estado" name="estado" defaultValue={status} disabled={statuses.length === 0}>
+             <option value="">{statuses.length === 0 ? "Escolha uma categoria" : "Todos os estados"}</option>
+             {statuses.map((s) => (
+-              <option key={s} value={s}>
+-                {s}
+-              </option>
++              <option key={s.code} value={s.code}>{s.label}</option>
+             ))}
+           </select>
+         </div>
++        <button type="submit" className="tab">Filtrar</button>
+       </form>
+ 
+       <div className="table-wrap">
+@@ -64,22 +76,40 @@ export function InboxView({ initialCategory }: { initialCategory: CategoryFilter
+             </tr>
+           </thead>
+           <tbody>
+-            <tr>
+-              <td colSpan={6}>
+-                <div className="empty" role="status" aria-live="polite">
+-                  <p className="empty-title">Sem submissões para mostrar</p>
+-                  <p>
+-                    Esta interface ainda não está ligada à base de dados (Fase 3). Filtro atual: <strong>{activeLabel}</strong>
+-                    {status ? <> · estado <strong>{status}</strong></> : null}
+-                    {query.trim() ? <> · pesquisa <strong>{query.trim()}</strong></> : null}.
+-                  </p>
+-                </div>
+-              </td>
+-            </tr>
++            {rows.length === 0 ? (
++              <tr>
++                <td colSpan={6}>
++                  <div className="empty" role="status" aria-live="polite">
++                    <p className="empty-title">{error ? "Não foi possível ler a base de dados" : "Sem submissões para mostrar"}</p>
++                    <p>
++                      Filtro atual: <strong>{activeLabel}</strong>
++                      {status ? <> · estado <strong>{statusLabel(category === "ALL" ? "CONTACT_MESSAGE" : category, status)}</strong></> : null}
++                      {query ? <> · pesquisa <strong>{query}</strong></> : null}.
++                    </p>
++                  </div>
++                </td>
++              </tr>
++            ) : (
++              rows.map((r) => (
++                <tr key={r.id}>
++                  <td><Link href={`/inbox/${r.id}`}>{r.id.slice(0, 8)}</Link></td>
++                  <td>{categoryLabel[r.category]}</td>
++                  <td>{r.name}</td>
++                  <td>{quoteServiceLabel(r.quoteServiceType) ?? interestLabel(r.serviceInterest) ?? "—"}</td>
++                  <td>{formatDateTime(r.createdAt)}</td>
++                  <td>{statusLabel(r.category, r.status)}</td>
++                </tr>
++              ))
++            )}
+           </tbody>
+         </table>
+       </div>
+-      <p className="footnote">Os estados listados são propostas da documentação e aguardam aprovação do responsável (P16).</p>
++      <nav className="pager" aria-label="Paginação">
++        {page > 1 ? <Link href={href({ category, status, q: query, page: page - 1 })}>Anterior</Link> : null}
++        <span>Página {page} de {pages} · {total} resultado(s)</span>
++        {page < pages ? <Link href={href({ category, status, q: query, page: page + 1 })}>Seguinte</Link> : null}
++      </nav>
++      <p className="footnote">Os estados são provisórios e aguardam aprovação do responsável (P16).</p>
+     </div>
+   );
+ }
+diff --git a/apps/admin/src/middleware.ts b/apps/admin/src/middleware.ts
+new file mode 100644
+index 0000000..1e9031e
+--- /dev/null
++++ b/apps/admin/src/middleware.ts
+@@ -0,0 +1,20 @@
++import { NextResponse } from "next/server";
++import type { NextRequest } from "next/server";
++
++/**
++ * Primeira barreira BARATA (edge: sem BD): sem cookie de sessão → /login. NÃO é controlo de acesso suficiente:
++ * cada página, acção e rota volta a validar a sessão no servidor (lib/server/context.ts).
++ */
++export function middleware(req: NextRequest) {
++  const has = req.cookies.has("__Host-asvath_session") || req.cookies.has("asvath_session");
++  if (has) return NextResponse.next();
++  if (req.method !== "GET") return new NextResponse(null, { status: 401 });
++  const url = req.nextUrl.clone();
++  url.pathname = "/login";
++  url.search = "";
++  return NextResponse.redirect(url);
++}
++
++export const config = {
++  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health|api/csp-report|login).*)"],
++};
+diff --git a/apps/admin/src/styles/admin.css b/apps/admin/src/styles/admin.css
+index c662952..9b016b0 100644
+--- a/apps/admin/src/styles/admin.css
++++ b/apps/admin/src/styles/admin.css
+@@ -82,3 +82,12 @@ h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.9rem; }
+   .detail-grid .wide { grid-column: 1 / -1; }
+ }
+ @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; } }
++
++/* Fase 3: login e filtros por ligação (mesmo aspecto dos controlos existentes) */
++.login { max-width: 28rem; margin-inline: auto; }
++.login-form { grid-template-columns: 1fr; }
++.tab[aria-current="true"] { background: var(--asv-carvao); color: var(--asv-branco-quente); }
++a.tab { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
++a.tab[aria-current="true"] { color: var(--asv-branco-quente); }
++.pager { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
++.status-form { display: grid; gap: 0.75rem; margin-top: 1rem; }
+-- 
+2.43.0
+

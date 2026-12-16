@@ -1,0 +1,238 @@
+From 236ef510ee63bb59da6d571466a50b67c46a1286 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 23:04:22 +0000
+Subject: [PATCH 09/11] feat(seguranca): CSP em Report-Only, Permissions-Policy
+ e endpoint de relatorios
+
+---
+ apps/admin/next.config.ts                  | 24 +++++++++++++-
+ apps/admin/src/app/api/csp-report/route.ts | 22 +++++++++++++
+ apps/web/next.config.ts                    | 24 +++++++++++++-
+ apps/web/src/app/api/csp-report/route.ts   | 22 +++++++++++++
+ apps/web/src/lib/server/csp-report.test.ts | 28 ++++++++++++++++
+ apps/web/src/lib/server/csp-report.ts      | 38 ++++++++++++++++++++++
+ 6 files changed, 156 insertions(+), 2 deletions(-)
+ create mode 100644 apps/admin/src/app/api/csp-report/route.ts
+ create mode 100644 apps/web/src/app/api/csp-report/route.ts
+ create mode 100644 apps/web/src/lib/server/csp-report.test.ts
+ create mode 100644 apps/web/src/lib/server/csp-report.ts
+
+diff --git a/apps/admin/next.config.ts b/apps/admin/next.config.ts
+index 0019861..42c23c1 100644
+--- a/apps/admin/next.config.ts
++++ b/apps/admin/next.config.ts
+@@ -1,6 +1,26 @@
+ import type { NextConfig } from "next";
+ 
+-// CSP estrita será definida na Fase 3 (requer nonces e validação com testes).
++// CSP em modo REPORT-ONLY (Fase 3, etapa D). Não bloqueia nada: só reporta violações a /api/csp-report.
++// Limitação conhecida: 'unsafe-inline' em script-src é necessário enquanto não houver nonce/hash para o script
++// inline da introdução e para os scripts de hidratação do Next. A passagem a política estrita (nonce) tem custo
++// de desempenho (renderização dinâmica) e exige validação visual: decisão a tomar com os relatórios reais.
++const cspReportOnly = [
++  "default-src 'self'",
++  "script-src 'self' 'unsafe-inline'",
++  "style-src 'self' 'unsafe-inline'",
++  "img-src 'self' data: blob:",
++  "font-src 'self' data:",
++  "connect-src 'self'",
++  "worker-src 'self' blob:",
++  "media-src 'self' blob:",
++  "manifest-src 'self'",
++  "object-src 'none'",
++  "base-uri 'self'",
++  "form-action 'self'",
++  "frame-ancestors 'none'",
++  "report-uri /api/csp-report",
++].join("; ");
++
+ const config: NextConfig = {
+   reactStrictMode: true,
+   poweredByHeader: false,
+@@ -13,6 +33,8 @@ const config: NextConfig = {
+           { key: "X-Content-Type-Options", value: "nosniff" },
+           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+           { key: "X-Frame-Options", value: "DENY" },
++          { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
++          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+           { key: "X-Robots-Tag", value: "noindex, nofollow" },
+           { key: "Cache-Control", value: "no-store" },
+         ],
+diff --git a/apps/admin/src/app/api/csp-report/route.ts b/apps/admin/src/app/api/csp-report/route.ts
+new file mode 100644
+index 0000000..32ffe78
+--- /dev/null
++++ b/apps/admin/src/app/api/csp-report/route.ts
+@@ -0,0 +1,22 @@
++import { CSP_MAX_BYTES, summarizeCspReport } from "@/lib/server/csp-report";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++
++// Recolhe relatórios CSP (modo Report-Only). Corpo limitado; só regista um resumo sem dados pessoais.
++export async function POST(request: Request): Promise<Response> {
++  const declared = Number(request.headers.get("content-length") ?? "0");
++  if (Number.isFinite(declared) && declared > CSP_MAX_BYTES) return new Response(null, { status: 413 });
++  let text = "";
++  try {
++    text = (await request.text()).slice(0, CSP_MAX_BYTES);
++  } catch {
++    return new Response(null, { status: 400 });
++  }
++  try {
++    for (const s of summarizeCspReport(JSON.parse(text))) console.info(JSON.stringify({ event: "csp_violation", ...s }));
++  } catch {
++    /* relatório mal formado: ignorado */
++  }
++  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
++}
+diff --git a/apps/web/next.config.ts b/apps/web/next.config.ts
+index 94fa71a..88079d9 100644
+--- a/apps/web/next.config.ts
++++ b/apps/web/next.config.ts
+@@ -1,6 +1,26 @@
+ import type { NextConfig } from "next";
+ 
+-// CSP estrita será definida na Fase 3 (requer nonces e validação com testes).
++// CSP em modo REPORT-ONLY (Fase 3, etapa D). Não bloqueia nada: só reporta violações a /api/csp-report.
++// Limitação conhecida: 'unsafe-inline' em script-src é necessário enquanto não houver nonce/hash para o script
++// inline da introdução e para os scripts de hidratação do Next. A passagem a política estrita (nonce) tem custo
++// de desempenho (renderização dinâmica) e exige validação visual: decisão a tomar com os relatórios reais.
++const cspReportOnly = [
++  "default-src 'self'",
++  "script-src 'self' 'unsafe-inline'",
++  "style-src 'self' 'unsafe-inline'",
++  "img-src 'self' data: blob:",
++  "font-src 'self' data:",
++  "connect-src 'self'",
++  "worker-src 'self' blob:",
++  "media-src 'self' blob:",
++  "manifest-src 'self'",
++  "object-src 'none'",
++  "base-uri 'self'",
++  "form-action 'self'",
++  "frame-ancestors 'none'",
++  "report-uri /api/csp-report",
++].join("; ");
++
+ const config: NextConfig = {
+   reactStrictMode: true,
+   poweredByHeader: false,
+@@ -13,6 +33,8 @@ const config: NextConfig = {
+           { key: "X-Content-Type-Options", value: "nosniff" },
+           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+           { key: "X-Frame-Options", value: "DENY" },
++          { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
++          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+         ],
+       },
+     ];
+diff --git a/apps/web/src/app/api/csp-report/route.ts b/apps/web/src/app/api/csp-report/route.ts
+new file mode 100644
+index 0000000..32ffe78
+--- /dev/null
++++ b/apps/web/src/app/api/csp-report/route.ts
+@@ -0,0 +1,22 @@
++import { CSP_MAX_BYTES, summarizeCspReport } from "@/lib/server/csp-report";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++
++// Recolhe relatórios CSP (modo Report-Only). Corpo limitado; só regista um resumo sem dados pessoais.
++export async function POST(request: Request): Promise<Response> {
++  const declared = Number(request.headers.get("content-length") ?? "0");
++  if (Number.isFinite(declared) && declared > CSP_MAX_BYTES) return new Response(null, { status: 413 });
++  let text = "";
++  try {
++    text = (await request.text()).slice(0, CSP_MAX_BYTES);
++  } catch {
++    return new Response(null, { status: 400 });
++  }
++  try {
++    for (const s of summarizeCspReport(JSON.parse(text))) console.info(JSON.stringify({ event: "csp_violation", ...s }));
++  } catch {
++    /* relatório mal formado: ignorado */
++  }
++  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
++}
+diff --git a/apps/web/src/lib/server/csp-report.test.ts b/apps/web/src/lib/server/csp-report.test.ts
+new file mode 100644
+index 0000000..5e455d7
+--- /dev/null
++++ b/apps/web/src/lib/server/csp-report.test.ts
+@@ -0,0 +1,28 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { readFile } from "node:fs/promises";
++import { summarizeCspReport } from "./csp-report.ts";
++
++test("formato legado (csp-report) e Reporting API; remove query strings e dados", () => {
++  const legacy = { "csp-report": { "violated-directive": "img-src 'self'", "blocked-uri": "https://cdn.exemplo.test/x.png?token=SEGREDO", "document-uri": "https://site.test/contactos?email=a@b.c" } };
++  assert.deepEqual(summarizeCspReport(legacy), [{ directive: "img-src", blocked: "https://cdn.exemplo.test", path: "/contactos" }]);
++  const modern = [{ type: "csp-violation", body: { effectiveDirective: "script-src-elem", blockedURL: "inline", documentURL: "https://site.test/" } }];
++  assert.deepEqual(summarizeCspReport(modern), [{ directive: "script-src-elem", blocked: "inline", path: "/" }]);
++  assert.ok(!JSON.stringify(summarizeCspReport(legacy)).includes("SEGREDO"));
++});
++
++test("entradas estranhas não rebentam e são limitadas", () => {
++  assert.deepEqual(summarizeCspReport(null), []);
++  assert.deepEqual(summarizeCspReport("x"), []);
++  assert.equal(summarizeCspReport(Array.from({ length: 50 }, () => ({}))).length, 10);
++});
++
++for (const app of ["web", "admin"]) {
++  test(`${app}: CSP só em Report-Only (nunca enforcing nesta fase) e com report-uri`, async () => {
++    const cfg = await readFile(new URL(`../../../../${app}/next.config.ts`, import.meta.url), "utf8");
++    assert.ok(cfg.includes("Content-Security-Policy-Report-Only"));
++    assert.ok(!/key:\s*"Content-Security-Policy"/.test(cfg));
++    assert.ok(cfg.includes("frame-ancestors 'none'") && cfg.includes("object-src 'none'") && cfg.includes("report-uri /api/csp-report"));
++    assert.ok(cfg.includes("Permissions-Policy"));
++  });
++}
+diff --git a/apps/web/src/lib/server/csp-report.ts b/apps/web/src/lib/server/csp-report.ts
+new file mode 100644
+index 0000000..842fe87
+--- /dev/null
++++ b/apps/web/src/lib/server/csp-report.ts
+@@ -0,0 +1,38 @@
++/** Resume um relatório CSP guardando só o necessário (directiva, tipo de origem bloqueada, caminho). Sem query strings. */
++export interface CspSummary { directive: string; blocked: string; path: string }
++
++const MAX_BYTES = 8 * 1024;
++export const CSP_MAX_BYTES = MAX_BYTES;
++
++function originOrKind(u: unknown): string {
++  if (typeof u !== "string" || u === "") return "unknown";
++  if (["inline", "eval", "data", "blob", "self"].includes(u)) return u;
++  try {
++    const x = new URL(u);
++    return x.protocol === "http:" || x.protocol === "https:" ? x.origin : x.protocol.replace(":", "");
++  } catch {
++    return "unknown";
++  }
++}
++
++function pathOf(u: unknown): string {
++  if (typeof u !== "string") return "unknown";
++  try {
++    return new URL(u).pathname.slice(0, 120);
++  } catch {
++    return "unknown";
++  }
++}
++
++export function summarizeCspReport(body: unknown): CspSummary[] {
++  const items = Array.isArray(body) ? body : [body];
++  const out: CspSummary[] = [];
++  for (const it of items.slice(0, 10)) {
++    if (typeof it !== "object" || it === null) continue;
++    const r = it as Record<string, unknown>;
++    const d = (typeof r.body === "object" && r.body !== null ? r.body : (r["csp-report"] ?? r)) as Record<string, unknown>;
++    const directive = String(d["effective-directive"] ?? d.effectiveDirective ?? d["violated-directive"] ?? "unknown").split(" ")[0]!.slice(0, 40);
++    out.push({ directive, blocked: originOrKind(d["blocked-uri"] ?? d.blockedURL), path: pathOf(d["document-uri"] ?? d.documentURL) });
++  }
++  return out;
++}
+-- 
+2.43.0
+

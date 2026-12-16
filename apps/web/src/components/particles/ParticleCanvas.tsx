@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { animate, scroll } from "motion/react";
 import { palettes } from "@asvath/design-tokens";
-import { MAX_DPR, PARTICLE_COUNT, introDelayMs, paletteFor } from "@/lib/particles/config";
+import { MAX_DPR, PARTICLE_COUNT, paletteFor, remainingIntroDelayMs } from "@/lib/particles/config";
 import type { Backend, ParticleVariant, Tier } from "@/lib/particles/config";
 import { buildLayout } from "@/lib/particles/layouts";
 import type { ParticleRenderer } from "./types";
@@ -75,7 +75,7 @@ export default function ParticleCanvas({
         cleanups.push(() => document.removeEventListener("visibilitychange", onVis));
 
         // Motion: entrada (montagem) e scroll (dispersão ao sair do hero)
-        const entry = animate(0, 1, { duration: 2.6, delay: introDelayMs(document.documentElement.dataset.intro) / 1000, ease: [0.5, 0, 0.2, 1], onUpdate: (v) => { intro = v; apply(); } });
+        const entry = animate(0, 1, { duration: 2.6, delay: remainingIntroDelayMs(document.documentElement.dataset.intro, performance.now()) / 1000, ease: [0.5, 0, 0.2, 1], onUpdate: (v) => { intro = v; apply(); } });
         cleanups.push(() => entry.stop());
         const stopScroll = scroll((p: number) => { away = p; apply(); }, { target: host, offset: ["start start", "end start"] });
         cleanups.push(stopScroll);

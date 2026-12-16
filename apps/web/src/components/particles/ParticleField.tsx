@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { palettes } from "@asvath/design-tokens";
-import { nextBackend, paletteFor, pickBackend, tierFor } from "@/lib/particles/config";
+import { nextBackend, paletteFor, particleLoadWaitMs, pickBackend, tierFor } from "@/lib/particles/config";
 import type { Backend, Capabilities, ParticleVariant, Tier } from "@/lib/particles/config";
 import { buildLayout } from "@/lib/particles/layouts";
 
@@ -28,6 +28,7 @@ function probeCapabilities(): Capabilities {
     deviceMemory: nav.deviceMemory,
     cores: nav.hardwareConcurrency,
     narrow: window.innerWidth < 700,
+    coarse: window.matchMedia("(pointer: coarse)").matches,
     hasWebGPU: !!nav.gpu,
     hasWebGL2,
     hasCanvas2D,
@@ -64,16 +65,21 @@ export function ParticleField({ variant, className }: { variant: ParticleVariant
     const el = rootRef.current;
     if (!el) return;
     let started = false;
+    let timer = 0;
     const io = new IntersectionObserver((es) => {
       if (started || !es.some((e) => e.isIntersecting)) return;
       started = true;
       io.disconnect();
-      const caps = probeCapabilities();
-      setTier(tierFor(caps));
-      setBackend(pickBackend(caps));
+      // Nao descarregar nem iniciar o renderer por baixo da abertura (5 s de animacao): espera ate ~0,9 s antes da montagem.
+      const wait = particleLoadWaitMs(document.documentElement.dataset.intro, performance.now());
+      timer = window.setTimeout(() => {
+        const caps = probeCapabilities();
+        setTier(tierFor(caps));
+        setBackend(pickBackend(caps));
+      }, wait);
     }, { rootMargin: "200px" });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); window.clearTimeout(timer); };
   }, []);
 
   const state = backend === "static" ? "static" : ready ? "running" : "loading";

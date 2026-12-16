@@ -1,0 +1,14 @@
+e9bf6a3 (HEAD -> fase-3-integrada) fix(web): /rolote passa a redireccionamento 308 para /restaurante; artworkSvg exaustivo; testes de SVG e rotas; diagnostico de universos
+783fa8a (tag: snapshot-zip-original) snapshot: estado do ASVATH-SITE.zip original (linhagem com Restaurante/Vinil), nao versionado pelo proprietario
+cea7296 docs: progresso, plano de integracao, autenticacao, seguranca, operacao e testes
+00e790c test(db): testes de integracao com papeis reais (escritos, nao executados)
+49d1fbb feat(seguranca): CSP em Report-Only, Permissions-Policy e endpoint de relatorios
+cf58b01 feat(scripts): primeiro administrador (CLI) e worker da outbox (sem fornecedor de email)
+4f73d1f feat(admin): login, middleware e paginas com dados reais (dashboard, caixa de entrada, detalhe, estados)
+33b13d8 feat(admin): servicos de autenticacao e caixa de entrada, stores PostgreSQL e testes
+2c5248b docs: corrigir referencia na nota sobre a base
+4ebae4c docs: estado da Fase 3, arquitectura, base de dados, testes e decisoes
+4b7b518 feat(admin): primitivas de autenticacao (scrypt, sessoes, CSRF, cookies, papeis) + testes
+d598a81 feat(web): POST /api/submissions (validacao servidor, rate limit, idempotencia) + testes
+18135a3 feat(db): migracoes 0001-0007, papeis e executor (revistas, nao executadas)
+311eebd (origin/main, main) chore: establish ASVATH project foundation

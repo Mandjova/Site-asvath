@@ -1,0 +1,184 @@
+/*
+ * Coreografia dos heróis (entrada) e linguagem de movimento por área. Módulo isolado do sistema de movimento do site:
+ * não altera motion.css nem os ficheiros da abertura. Importado depois de units.css/areas.css para os substituir por ordem.
+ *
+ * Princípios:
+ *  - Keyframes SOBREPOSTOS: cada elemento tem um início (--at) menor do que a duração do anterior; ninguém espera.
+ *  - ANTECIPAÇÃO: nos keyframes, um recuo curto (≈20 %) no sentido contrário antes do avanço principal.
+ *  - CASCATA na hierarquia: identificador → título → imagem/gráfico → texto → botões → decoração.
+ *  - Só transform (translate/scale), opacity, clip-path e stroke-dashoffset. `backwards`: o estado final é o estilo natural.
+ *  - Início = --hero-t0 (acompanha a abertura no primeiro carregamento; 0 em navegação interna e quando a abertura é saltada).
+ */
+:root {
+  --hero-t0: 4550ms; /* = INTRO_HERO_START_MS (lib/introTimeline.ts): o Hero arranca quando a cortina da abertura começa a subir */
+  --ch-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ch-snap: cubic-bezier(0.7, 0, 0.2, 1);
+  --ch-io: cubic-bezier(0.45, 0, 0.55, 1);
+}
+html[data-intro="skip"], html[data-intro="calm"] { --hero-t0: 0ms; }
+html[data-intro="lite"] { --hero-t0: 1640ms; } /* = INTRO_LITE_HERO_START_MS */
+
+/* Desempenho: na primeira visita completa a abertura (opaca) cobre a página durante ~4,5 s; não a pintar nesse tempo liberta o processador
+   para a própria abertura. Fica visível 10 ms antes de a cortina subir (= --hero-t0). Sai logo que a abertura sai do DOM (saltar, fim),
+   e em browsers sem :has() nada muda. Não se aplica a skip/calm/lite (sem data-intro vazio). */
+@keyframes hero-unhide { to { visibility: visible; } }
+html:not([data-intro]) body:has(.intro) main { visibility: hidden; animation: hero-unhide 1ms steps(1, end) calc(var(--hero-t0) - 10ms) forwards; }
+
+/* ---------- Keyframes genéricos ---------- */
+@keyframes ch-rise { 0% { opacity: 0; translate: 0 22px; } 22% { opacity: 0.16; translate: 0 29px; } 100% { opacity: 1; translate: 0 0; } }
+@keyframes ch-text { 0% { opacity: 0; translate: 0 14px; } 100% { opacity: 1; translate: 0 0; } }
+@keyframes ch-label { 0% { opacity: 0; translate: -14px 0; } 20% { opacity: 0.2; translate: -20px 0; } 100% { opacity: 1; translate: 0 0; } }
+@keyframes ch-rule { 0% { scale: 0 1; } 100% { scale: 1 1; } }
+@keyframes ch-title {
+  0% { clip-path: inset(0 0 100% 0); translate: 0 0.5em; }
+  20% { clip-path: inset(0 0 93% 0); translate: 0 0.58em; }
+  100% { clip-path: inset(-12% -3% -22% -3%); translate: 0 0; }
+}
+@keyframes ch-cta { 0% { opacity: 0; translate: 0 14px; scale: 0.96; } 24% { opacity: 0.5; translate: 0 19px; scale: 0.945; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes ch-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ch-wipe { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(-6% -3% -12% -3%); } }
+@keyframes ch-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes ch-door { 0% { opacity: 0; scale: 1 0; } 12% { opacity: 1; scale: 1 0; } 100% { opacity: 1; scale: 1 1; } }
+@keyframes ch-base { from { scale: 0 1; opacity: 0; } to { scale: 1 1; opacity: 1; } }
+/* Imagem/placa: recua (sentido contrário) antes de ocupar a posição final */
+@keyframes ch-plate { 0% { opacity: 0; translate: -2.5rem 0; scale: 1.04; } 22% { opacity: 0.55; translate: -3.2rem 0; scale: 1.075; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
+
+/* ---------- Entrada por omissão de qualquer página: [data-rise] (identificador, título, texto, botões) ---------- */
+.motion-lang [data-rise] {
+  --at: calc(60ms + var(--i, 0) * 120ms);
+  animation: ch-rise 0.9s var(--ch-ease) calc(var(--hero-t0) + var(--at, 0ms)) backwards;
+}
+.motion-lang .eyebrow[data-rise] { animation-name: ch-label; animation-duration: 0.7s; }
+.motion-lang .eyebrow[data-rise]::before { transform-origin: left center; animation: ch-rule 0.75s var(--ch-snap) calc(var(--hero-t0) + var(--at, 0ms)) backwards; }
+.motion-lang h1[data-rise], .motion-lang h1 [data-rise] { animation-name: ch-title; animation-duration: 1s; animation-timing-function: var(--ch-ease); }
+.motion-lang .lead[data-rise] { animation-name: ch-text; animation-duration: 0.75s; }
+.motion-lang .hero-actions[data-rise] { animation: none; }
+.motion-lang .hero-actions[data-rise] > .btn {
+  animation: ch-cta 0.78s var(--ch-ease) calc(var(--hero-t0) + var(--at, 0ms) + var(--k, 0) * 110ms) backwards;
+}
+.motion-lang .hero-actions[data-rise] > .btn:nth-child(2) { --k: 1; }
+.motion-lang .hero-actions[data-rise] > .btn:nth-child(3) { --k: 2; }
+.motion-lang .u-planning-note[data-rise] { animation-name: ch-text; }
+
+/* ---------- Hero da página inicial: ordem fixa e sobreposta (valores em ms a partir de --hero-t0) ----------
+   0 estrutura (palavra-marca) · 60 identificador · 160/280 título (2 linhas) · 220–900 desenho (grelha, arcos, porta, base, texto)
+   · 700 placa do logótipo (recua e ocupa) · 520 descrição · 700/810 botões. Tudo termina por volta dos 1,7 s. */
+.hero-wordmark { animation: ch-wipe 1.6s var(--ch-snap) var(--hero-t0) backwards; }
+.hero .eyebrow[data-rise] { --at: 60ms; }
+.hero h1 .line[data-rise]:nth-child(1) { --at: 160ms; }
+.hero h1 .line[data-rise]:nth-child(2) { --at: 280ms; }
+.hero h1 em { display: inline-block; animation: ch-label 0.8s var(--ch-ease) calc(var(--hero-t0) + 560ms) backwards; }
+.hero .lead[data-rise] { --at: 520ms; }
+.hero .hero-actions[data-rise] { --at: 700ms; }
+.hero-art[data-rise] { animation: none; }
+.hero-art .a-grid { animation: ch-fade 0.9s var(--ch-io) calc(var(--hero-t0) + 220ms) backwards; }
+.hero-art .a-arc { animation: ch-draw 1.25s var(--ch-snap) calc(var(--hero-t0) + var(--at, 0ms)) backwards; }
+.hero-art .a-arc-outer { --at: 300ms; }
+.hero-art .a-arc-inner { --at: 430ms; animation-duration: 1.1s; }
+.hero-art .a-door { transform-box: fill-box; transform-origin: 50% 100%; animation: ch-door 1s var(--ch-snap) calc(var(--hero-t0) + 560ms) backwards; }
+.hero-art .a-base { transform-box: fill-box; transform-origin: 50% 50%; animation: ch-base 0.8s var(--ch-snap) calc(var(--hero-t0) + 620ms) backwards; }
+.hero-art .a-label { animation: ch-fade 0.8s var(--ch-io) calc(var(--hero-t0) + 960ms) backwards; }
+.hero-art .logo-plate { animation: ch-plate 1s var(--ch-ease) calc(var(--hero-t0) + 700ms) backwards; }
+
+/* ---------- Gráfica: editorial, cortes e impressão ----------
+   O título varre da esquerda para a direita (cilindro de impressão); depois o registo «assenta» (a sombra de desalinhamento fecha). */
+.grafica-hero h1[data-rise] { animation-name: ch-wipe; animation-timing-function: var(--ch-snap); animation-duration: 0.95s; }
+@keyframes ch-misprint { from { text-shadow: 0.09em 0.07em 0 var(--grafica-laranja); } to { text-shadow: 0.03em 0.03em 0 var(--grafica-laranja); } }
+.grafica-hero h1.misprint[data-rise] { animation: ch-wipe 0.95s var(--ch-snap) calc(var(--hero-t0) + var(--at, 0ms)) backwards, ch-misprint 0.9s var(--ch-ease) calc(var(--hero-t0) + var(--at, 0ms) + 700ms) backwards; }
+.reg-marks span { animation: ch-reg 0.7s var(--ch-snap) var(--hero-t0) backwards; }
+.reg-marks span:nth-child(2) { animation-delay: calc(var(--hero-t0) + 90ms); } .reg-marks span:nth-child(3) { animation-delay: calc(var(--hero-t0) + 180ms); } .reg-marks span:nth-child(4) { animation-delay: calc(var(--hero-t0) + 270ms); }
+@keyframes ch-reg { 0% { opacity: 0; scale: 2.4; rotate: 45deg; } 100% { opacity: 0.8; scale: 1; rotate: 0deg; } }
+/* Barras de tinta: enchem em degraus de rolo, a seguir ao título (sobreposição) */
+.ink-bar { animation: ink-fill 1.1s var(--ch-snap) backwards; }
+.ink-k { animation-delay: calc(var(--hero-t0) + 420ms); } .ink-c { animation-delay: calc(var(--hero-t0) + 520ms); } .ink-y { animation-delay: calc(var(--hero-t0) + 620ms); } .ink-p { animation-delay: calc(var(--hero-t0) + 720ms); }
+.ink-plate[data-rise] { animation: none; }
+
+/* ---------- Aplicação de vinil: direccional, deslizamento e película ----------
+   As bandas deslizam da direita (a película corre) e o título descola na diagonal. */
+@keyframes ch-peel {
+  0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); translate: 0 10px; }
+  20% { clip-path: polygon(0 0, 4% 0, 0 100%, 0 100%); translate: 0 14px; }
+  100% { clip-path: polygon(-4% -8%, 104% -8%, 104% 108%, -4% 108%); translate: 0 0; }
+}
+.vinil-hero h1[data-rise] { animation-name: ch-peel; animation-duration: 1s; animation-timing-function: var(--ch-snap); }
+@keyframes ch-band { 0% { translate: 70% 0; opacity: 0; } 18% { translate: 74% 0; opacity: 0.2; } 100% { translate: 0 0; opacity: 1; } }
+.vinil-bands span { animation: ch-band 1.1s var(--ch-snap) calc(var(--hero-t0) + 100ms) backwards; }
+.vinil-bands span:nth-child(2) { animation-delay: calc(var(--hero-t0) + 220ms); } .vinil-bands span:nth-child(3) { animation-delay: calc(var(--hero-t0) + 340ms); }
+@keyframes ch-slide-in { 0% { opacity: 0; translate: 36px 0; clip-path: inset(0 0 0 100%); } 100% { opacity: 1; translate: 0 0; clip-path: inset(0); } }
+.vinil-triptych[data-rise] { animation: none; }
+.vinil-triptych li { animation: ch-slide-in 0.8s var(--ch-snap) calc(var(--hero-t0) + 560ms) backwards; }
+.vinil-triptych li:nth-child(2) { animation-delay: calc(var(--hero-t0) + 660ms); } .vinil-triptych li:nth-child(3) { animation-delay: calc(var(--hero-t0) + 760ms); }
+
+/* ---------- Heróis das áreas (UnitPage): o desenho entra depois da abertura e em cascata com o texto ---------- */
+.u-hero .float, .u-hero .plate-in, .u-hero .spin-slow { animation-delay: calc(var(--hero-t0) + 240ms); }
+.u-hero .float-2 { animation-delay: calc(var(--hero-t0) + 360ms); } .u-hero .float-3 { animation-delay: calc(var(--hero-t0) + 480ms); }
+.u-hero .draw path { animation-delay: calc(var(--hero-t0) + 520ms); }
+.u-hero .drop { animation-delay: calc(var(--hero-t0) + 300ms); } .u-hero .drop-2 { animation-delay: calc(var(--hero-t0) + 500ms); } .u-hero .drop-3 { animation-delay: calc(var(--hero-t0) + 680ms); }
+.u-hero .ripple { animation-delay: calc(var(--hero-t0) + 900ms); } .u-hero .ripple-2 { animation-delay: calc(var(--hero-t0) + 1600ms); } .u-hero .ripple-3 { animation-delay: calc(var(--hero-t0) + 2300ms); }
+
+/* Higienização: fluida. O título sobe como água (elipse que abre a partir de baixo) */
+@keyframes ch-flow {
+  0% { clip-path: ellipse(120% 0% at 50% 100%); translate: 0 30px; opacity: 0.4; }
+  25% { clip-path: ellipse(120% 14% at 50% 100%); translate: 0 40px; opacity: 0.6; }
+  100% { clip-path: ellipse(150% 150% at 50% 100%); translate: 0 0; opacity: 1; }
+}
+.u-higienizacao h1[data-rise] { animation-name: ch-flow; animation-duration: 1.4s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.u-higienizacao [data-rise]:not(h1):not(.eyebrow) { animation-duration: 1.2s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Restaurante: expressivo e orgânico. O nome entra a rodar e assenta (curva com ressalto mínimo; sem elasticidade) */
+@keyframes ch-plate-rot { 0% { opacity: 0; translate: -60px 20px; rotate: -4deg; scale: 1.06; } 22% { opacity: 0.4; translate: -74px 24px; rotate: -5.5deg; scale: 1.08; } 100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; } }
+.u-restaurante h1[data-rise] { animation: ch-plate-rot 1.1s cubic-bezier(0.34, 1.2, 0.5, 1) calc(var(--hero-t0) + var(--at, 0ms)) backwards; transform-origin: 0 100%; }
+
+/* Serralharia: técnica e precisa. Corte angular, curva seca, sem ressalto */
+@keyframes ch-cut {
+  0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); translate: -24px 0; }
+  20% { clip-path: polygon(0 0, 2% 0, 0 100%, 0 100%); translate: -30px 0; }
+  100% { clip-path: polygon(-2% -8%, 106% -8%, 100% 108%, -2% 108%); translate: 0 0; }
+}
+.u-serralharia h1[data-rise] { animation: ch-cut 0.6s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--hero-t0) + var(--at, 0ms)) backwards; }
+.u-serralharia [data-rise]:not(h1):not(.eyebrow) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* Farmácia: suave, limpa e geométrica. O título abre como um círculo, sem deslocamento */
+@keyframes ch-iris { 0% { clip-path: circle(0% at 0% 60%); opacity: 0.3; } 18% { clip-path: circle(4% at 0% 60%); opacity: 0.4; } 100% { clip-path: circle(150% at 0% 60%); opacity: 1; } }
+.u-farmacia h1[data-rise] { animation: ch-iris 1.3s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--hero-t0) + var(--at, 0ms)) backwards; }
+.u-farmacia [data-rise]:not(h1):not(.eyebrow) { animation-duration: 1.1s; animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1); }
+
+/* ---------- Páginas de abertura simples (áreas, sobre, portefólio, contactos) ---------- */
+.page-hero .eyebrow[data-rise] { --at: 40ms; }
+.page-hero h1[data-rise] { --at: 140ms; }
+
+/* ---------- Animações contínuas só enquanto a secção está no ecrã ---------- */
+[data-live="off"] .wave, [data-live="off"] .ripple, [data-live="off"] .loading-bar { animation-play-state: paused; }
+
+/* ---------- Desenho gráfico ligado ao scroll (ScrollDraw) ---------- */
+.has-draw { position: relative; overflow-x: clip; }
+.has-draw > .container { position: relative; z-index: 1; }
+.scroll-draw { display: none; }
+@media (min-width: 900px) {
+  .scroll-draw { display: block; position: absolute; z-index: 0; right: -3rem; top: 50%; translate: 0 -50%; width: min(34rem, 44vw); height: auto; color: var(--accent); opacity: 0.22; pointer-events: none; }
+  [data-theme="light"] .scroll-draw, [data-theme$="-light"] .scroll-draw { color: var(--fg); opacity: 0.14; }
+}
+
+/* ---------- Telemóvel táctil (equipamento sem rato): entradas simples, sem recortes nem rotações ---------- */
+@media (max-width: 700px) and (pointer: coarse) {
+  .motion-lang h1[data-rise], .motion-lang h1 [data-rise], .grafica-hero h1[data-rise], .vinil-hero h1[data-rise], .u-hero h1[data-rise] { animation: ch-rise 0.7s var(--ch-ease) calc(var(--hero-t0) + var(--at, 0ms)) backwards; }
+  .grafica-hero h1.misprint[data-rise] { animation: ch-rise 0.7s var(--ch-ease) calc(var(--hero-t0) + var(--at, 0ms)) backwards; }
+  .hero-wordmark { animation: ch-fade 1s var(--ch-io) var(--hero-t0) backwards; }
+  .hero-art .a-arc { animation-duration: 0.9s; }
+}
+
+/* ---------- Movimento reduzido: nada se move; o conteúdo fica visível e completo ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .motion-lang [data-rise], .motion-lang [data-rise]::before, .motion-lang .hero-actions[data-rise] > .btn,
+  .hero-wordmark, .hero h1 em, .hero-art .a-grid, .hero-art .a-arc, .hero-art .a-door, .hero-art .a-base, .hero-art .a-label, .hero-art .logo-plate,
+  .reg-marks span, .vinil-bands span, .vinil-triptych li, .ink-bar { animation: none !important; }
+  .scroll-draw path { stroke-dashoffset: 0 !important; }
+}
+
+/* Desempenho (modo lite): clip-path repinta a cada frame (nao corre so no compositor). Em equipamento fraco/telemovel as entradas
+   dos titulos e da faixa passam a fade simples (opacidade), como ja acontece em grafica.css e vinil.css. Mesmos atrasos e duracoes. */
+html[data-mo="lite"] .hero-wordmark,
+html[data-mo="lite"] .motion-lang h1[data-rise], html[data-mo="lite"] .motion-lang h1 [data-rise],
+html[data-mo="lite"] .grafica-hero h1[data-rise], html[data-mo="lite"] .grafica-hero h1.misprint[data-rise],
+html[data-mo="lite"] .vinil-triptych li,
+html[data-mo="lite"] .u-serralharia h1[data-rise], html[data-mo="lite"] .u-farmacia h1[data-rise] { animation-name: ch-fade; animation-duration: 0.7s; animation-timing-function: var(--ch-ease); }

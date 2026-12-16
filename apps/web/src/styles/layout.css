@@ -3,8 +3,7 @@
 
 .site-header {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(16, 16, 16, 0.94);
-  backdrop-filter: blur(10px);
+  background: rgba(16, 16, 16, 0.97); /* sem backdrop-filter: com fundo quase opaco o blur era invisivel e custava recomposicao a cada frame de scroll */
   border-bottom: 1px solid var(--line);
 }
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; height: var(--header-h); }

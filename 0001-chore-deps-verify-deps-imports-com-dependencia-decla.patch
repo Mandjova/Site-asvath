@@ -1,0 +1,127 @@
+From cf64627d10fa524ffcae0ee620756f7302b555d3 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Thu, 10 Dec 2026 07:24:32 +0000
+Subject: [PATCH] chore(deps): verify-deps (imports com dependencia declarada e
+ lockfile alinhado) integrado em pnpm check
+
+---
+ package.json            |  5 ++-
+ scripts/verify-deps.mjs | 87 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 90 insertions(+), 2 deletions(-)
+ create mode 100644 scripts/verify-deps.mjs
+
+diff --git a/package.json b/package.json
+index c86a130..289e4fc 100644
+--- a/package.json
++++ b/package.json
+@@ -15,11 +15,12 @@
+     "lint": "pnpm -r --if-present lint",
+     "typecheck": "pnpm -r --if-present typecheck",
+     "verify": "node scripts/verify-foundation.mjs",
+-    "check": "pnpm verify && pnpm verify:site && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
++    "check": "pnpm verify && pnpm verify:site && pnpm verify:deps && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+     "db:up": "docker compose up -d db",
+     "db:down": "docker compose down",
+     "test": "pnpm -r --if-present test && node --test \"scripts/**/*.test.ts\" \"db/tests/*.test.ts\"",
+-    "verify:site": "node scripts/verify-site.mjs"
++    "verify:site": "node scripts/verify-site.mjs",
++    "verify:deps": "node scripts/verify-deps.mjs"
+   },
+   "devDependencies": {
+     "typescript": "^5.6.3"
+diff --git a/scripts/verify-deps.mjs b/scripts/verify-deps.mjs
+new file mode 100644
+index 0000000..d5b78d8
+--- /dev/null
++++ b/scripts/verify-deps.mjs
+@@ -0,0 +1,87 @@
++// Verificação ESTÁTICA de dependências (sem rede): apanha, antes do Netlify, o erro «Cannot resolve <pacote>».
++//  1. Todo o import «nu» em apps/*/src (ex.: "motion/react", "three/webgpu", "next/link") pertence a um
++//     pacote declarado em dependencies/devDependencies DESSA app.
++//  2. O pnpm-lock.yaml está alinhado com os package.json (mesmos especificadores): condição do
++//     `pnpm install --frozen-lockfile`.
++//  3. Cada dependência directa tem a sua entrada resolvida no lockfile.
++// Não substitui a instalação real: só detecta desalinhamentos. Uso: node scripts/verify-deps.mjs [raiz]
++import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
++import { join } from "node:path";
++import { builtinModules } from "node:module";
++
++const root = process.argv[2] ?? process.cwd();
++const fails = [];
++const ok = (m) => console.log(`  OK   ${m}`);
++const fail = (m) => { fails.push(m); console.log(`  FALHA ${m}`); };
++
++const apps = ["apps/web", "apps/admin", "packages/design-tokens"].filter((p) => existsSync(join(root, p, "package.json")));
++const pkgs = Object.fromEntries(apps.map((p) => [p, JSON.parse(readFileSync(join(root, p, "package.json"), "utf8"))]));
++const lock = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
++
++// --- lockfile: importers ---------------------------------------------------------------------------------
++function importerDeps(path) {
++  const lines = lock.split("\n");
++  const start = lines.findIndex((l) => l === `  ${path}:`);
++  if (start < 0) return null;
++  const out = {};
++  let section = null, name = null;
++  for (let i = start + 1; i < lines.length; i++) {
++    const l = lines[i];
++    if (/^  \S/.test(l) || /^\S/.test(l)) break; // próximo importer / secção
++    let m;
++    if ((m = l.match(/^ {4}(dependencies|devDependencies|optionalDependencies):/))) { section = m[1]; continue; }
++    if ((m = l.match(/^ {6}'?([^':]+)'?:$/)) && section) { name = m[1]; out[name] = { section }; continue; }
++    if ((m = l.match(/^ {8}specifier: (.+)$/)) && name) out[name].specifier = m[1].replace(/^'|'$/g, "");
++    if ((m = l.match(/^ {8}version: (.+)$/)) && name) out[name].version = m[1];
++  }
++  return out;
++}
++
++console.log("Lockfile alinhado com os package.json");
++for (const p of apps) {
++  const imp = importerDeps(p);
++  if (!imp) { fail(`${p}: sem entrada em importers do pnpm-lock.yaml`); continue; }
++  const declared = { ...pkgs[p].dependencies, ...pkgs[p].devDependencies };
++  let bad = 0;
++  for (const [n, spec] of Object.entries(declared)) {
++    if (!imp[n]) { fail(`${p}: «${n}» está no package.json mas não no lockfile`); bad++; }
++    else if (imp[n].specifier !== spec) { fail(`${p}: «${n}» especificador diferente (package.json ${spec} ≠ lockfile ${imp[n].specifier})`); bad++; }
++  }
++  for (const n of Object.keys(imp)) if (!(n in declared)) { fail(`${p}: «${n}» está no lockfile mas não no package.json`); bad++; }
++  if (!bad) ok(`${p}: ${Object.keys(declared).length} dependências coerentes (versões resolvidas: ${["motion", "three", "next", "react"].filter((n) => imp[n]).map((n) => `${n}@${imp[n].version.split("(")[0]}`).join(", ") || "—"})`);
++}
++
++// --- imports ---------------------------------------------------------------------------------------------
++console.log("Imports com dependência declarada");
++const builtins = new Set([...builtinModules, ...builtinModules.map((m) => `node:${m}`)]);
++const pkgName = (spec) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);
++const RE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
++function walk(dir, acc = []) {
++  for (const e of readdirSync(dir)) {
++    if (e === "node_modules" || e === ".next") continue;
++    const f = join(dir, e);
++    if (statSync(f).isDirectory()) walk(f, acc);
++    else if (/\.(tsx?|mjs|jsx?)$/.test(e) && !/\.test\.tsx?$/.test(e)) acc.push(f);
++  }
++  return acc;
++}
++for (const p of apps) {
++  const src = join(root, p, "src");
++  if (!existsSync(src)) continue;
++  const declared = new Set(Object.keys({ ...pkgs[p].dependencies, ...pkgs[p].devDependencies }));
++  const missing = new Map();
++  for (const f of walk(src)) {
++    const text = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, "$1");
++    for (const m of text.matchAll(RE)) {
++      const s = m[1];
++      if (s.startsWith(".") || s.startsWith("@/") || s.startsWith("/") || builtins.has(s)) continue;
++      const n = pkgName(s);
++      if (!declared.has(n)) (missing.get(s) ?? missing.set(s, new Set()).get(s)).add(f.replace(root + "/", ""));
++    }
++  }
++  if (missing.size === 0) ok(`${p}: todos os imports nus têm pacote declarado`);
++  for (const [s, files] of missing) fail(`${p}: import «${s}» sem «${pkgName(s)}» declarado em ${p}/package.json (usado em ${[...files][0]}${files.size > 1 ? ` e +${files.size - 1}` : ""})`);
++}
++
++console.log(fails.length ? `\n${fails.length} problema(s).` : "\nDependências coerentes (verificação estática).");
++process.exitCode = fails.length ? 1 : 0;
+-- 
+2.43.0
+

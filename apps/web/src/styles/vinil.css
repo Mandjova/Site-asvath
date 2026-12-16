@@ -1,0 +1,252 @@
+/*
+ * Página /vinil (evolução premium, 06/12/2026). Identidade: tokens --vinil-* (tinta, papel, amarelo, coral), lidos através dos
+ * temas vinil-dark / vinil-light / vinil-amarelo. Linguagem: película sobre superfície, cortes diagonais, vidro, linhas de medida.
+ * Sem folhas de papel, marcas de corte nem registo (isso é a Gráfica).
+ * Movimento: Hero pela coreografia global (data-rise, --hero-t0, ch-peel); secções pelo relógio do Reveal (data-reveal pending|shown).
+ * Estado por omissão = estado final: sem JavaScript, com prefers-reduced-motion ou html[data-mo="none"] nada fica escondido.
+ * Só transform individual, opacity, clip-path e stroke-dashoffset. Contraste: coral sobre papel só em títulos grandes e formas.
+ */
+:root { --v-cut: clamp(2.5rem, 6vw, 5rem); }
+
+/* ============================ Ilustração conceptual (fachada) ============================ */
+.vs-scene { display: block; width: 100%; height: 100%; }
+.vs-line { color: color-mix(in srgb, var(--vinil-papel) 55%, transparent); }
+.vs-line .ln { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.vs-dims { opacity: 0; }
+.vs-color .c-wall { fill: color-mix(in srgb, var(--vinil-papel) 8%, var(--vinil-tinta)); }
+.vs-color .c-sign { fill: var(--vinil-amarelo); }
+.vs-color .c-coral { fill: var(--vinil-coral); }
+.vs-color .c-ink { fill: var(--vinil-tinta); }
+.vs-color .c-glass { fill: color-mix(in srgb, var(--vinil-papel) 12%, var(--vinil-tinta)); }
+.vs-color .c-frost { fill: color-mix(in srgb, var(--vinil-papel) 58%, transparent); }
+.vs-color .c-pane { fill: color-mix(in srgb, var(--vinil-papel) 28%, var(--vinil-coral)); }
+.vs-color .c-hole { fill: var(--vinil-tinta); }
+.vs-color .c-edge { stroke: color-mix(in srgb, var(--vinil-papel) 40%, transparent); }
+
+@keyframes v-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes v-dims { 0% { opacity: 0; } 18% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+/* Película: a «aba» aparece no canto, dá um pequeno tranco (antecipação) e varre na diagonal. Mesma geometria em três camadas. */
+@keyframes v-sweep {
+  0% { clip-path: polygon(0 0, 6% 0, -12% 100%, 0 100%); }
+  22% { clip-path: polygon(0 0, 9% 0, -9% 100%, 0 100%); }
+  100% { clip-path: polygon(0 0, 124% 0, 106% 100%, 0 100%); }
+}
+@keyframes v-edge {
+  0% { clip-path: polygon(6% 0, 7.6% 0, -10.4% 100%, -12% 100%); opacity: 1; }
+  22% { clip-path: polygon(9% 0, 10.6% 0, -7.4% 100%, -9% 100%); opacity: 1; }
+  96% { opacity: 1; }
+  100% { clip-path: polygon(124% 0, 125.6% 0, 107.6% 100%, 106% 100%); opacity: 0; }
+}
+@keyframes v-sheen {
+  0% { clip-path: polygon(-4% 0, 6% 0, -12% 100%, -22% 100%); opacity: 1; }
+  22% { clip-path: polygon(-1% 0, 9% 0, -9% 100%, -19% 100%); opacity: 1; }
+  96% { opacity: 1; }
+  100% { clip-path: polygon(114% 0, 124% 0, 106% 100%, 96% 100%); opacity: 0; }
+}
+
+/* ============================ A. Hero ============================ */
+.vh {
+  position: relative; overflow: clip; display: block; border-bottom: 0;
+  min-height: min(58rem, calc(100svh - var(--header-h, 4.5rem)));
+  padding-block: clamp(5.5rem, 10vw, 8rem) calc(clamp(3rem, 7vw, 5rem) + var(--v-cut));
+}
+/* linhas de aplicação: diagonais finas, esbatidas para a esquerda */
+.vh::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.7;
+  background-image: repeating-linear-gradient(115deg, transparent 0 46px, var(--line) 46px 47px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 8%, black 70%); mask-image: linear-gradient(90deg, transparent 8%, black 70%);
+}
+.vh .pf { opacity: 0.5; -webkit-mask-image: linear-gradient(90deg, black 0, black 38%, transparent 70%); mask-image: linear-gradient(90deg, black 0, black 38%, transparent 70%); }
+@media (max-width: 55.99rem) { .vh .pf { opacity: 0.3; } }
+/* a composição estática das partículas (fallback) não se mostra: a cena própria do Hero ocupa esse lugar */
+.vh .pf-static { display: none; }
+.vh-grid { position: relative; z-index: 1; display: grid; gap: clamp(2.5rem, 6vw, 4rem); align-items: center; }
+@media (min-width: 56rem) { .vh-grid { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); } }
+.vh .vh-title { font-size: clamp(3.1rem, 14vw, 6rem); line-height: 0.92; letter-spacing: -0.015em; margin-bottom: 1.1rem; }
+@media (min-width: 56rem) { .vh .vh-title { font-size: clamp(4rem, 6.4vw, 6.2rem); } }
+.vh-claim { font-family: var(--font-display-stack); font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: 1.1; font-weight: 500; margin-bottom: 1.25rem; }
+.vh-claim em { font-style: italic; color: var(--em); }
+.vh .lead { max-width: 31rem; }
+
+.vh-stage-wrap { width: min(100%, 38rem); justify-self: center; }
+@media (min-width: 56rem) { .vh-stage-wrap { justify-self: end; } }
+.vh-stage { position: relative; margin: 0; aspect-ratio: 640 / 500; overflow: hidden; border: 1px solid var(--line); background: color-mix(in srgb, var(--vinil-papel) 4%, var(--vinil-tinta)); }
+.vh-before, .vh-after { position: absolute; inset: 0; }
+.vh-after, .vp-film { clip-path: polygon(0 0, 124% 0, 106% 100%, 0 100%); }
+.vh-edge, .vh-sheen, .vp-edge { position: absolute; inset: 0; pointer-events: none; }
+.vh-edge, .vp-edge { background: var(--vinil-amarelo); }
+.vh-edge { opacity: 0; }
+.vh-sheen { opacity: 0; background: color-mix(in srgb, var(--vinil-papel) 16%, transparent); }
+/* reflexo estático de vidro */
+.vh-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, color-mix(in srgb, var(--vinil-papel) 13%, transparent) 0, transparent 36%); }
+.vh-cap { position: absolute; left: 0; bottom: 0; padding: 0.45rem 0.85rem; font-family: var(--font-mono-stack); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; background: color-mix(in srgb, var(--vinil-tinta) 80%, transparent); }
+
+/* Coreografia (ms a partir de --hero-t0): moldura 250 · contornos 300+ · cotas 700 · película 1100 (1,5 s) */
+.vh-before .ln { animation: v-draw 0.9s var(--ch-ease) calc(var(--hero-t0) + 300ms + var(--i, 0) * 70ms) backwards; }
+.vh .vs-dims { animation: v-dims 2.6s var(--ch-io) calc(var(--hero-t0) + 700ms) backwards; }
+.vh-after { animation: v-sweep 1.5s var(--ch-snap) calc(var(--hero-t0) + 1100ms) backwards; }
+.vh-edge { animation: v-edge 1.5s var(--ch-snap) calc(var(--hero-t0) + 1100ms) backwards; }
+.vh-sheen { animation: v-sheen 1.5s var(--ch-snap) calc(var(--hero-t0) + 1100ms) backwards; }
+.vh-stage[data-rise] { animation-delay: calc(var(--hero-t0) + 250ms); }
+
+/* Modo simples (lite): a película só aparece com opacidade, sem varrimento nem cotas */
+html[data-mo="lite"] .vh-after { animation-name: ch-fade; animation-duration: 0.8s; }
+html[data-mo="lite"] .vh-edge, html[data-mo="lite"] .vh-sheen, html[data-mo="lite"] .vh .vs-dims { display: none; }
+html[data-mo="lite"] .vh-before .ln { animation: none; }
+
+/* Corte diagonal entre o Hero e a faixa amarela (o marquee do Vinil fica intacto dentro do invólucro) */
+.vh-cut { position: relative; z-index: 2; margin-top: calc(var(--v-cut) * -1); clip-path: polygon(0 var(--v-cut), 100% 0, 100% 100%, 0 100%); }
+
+/* ============================ B. Apresentação ============================ */
+.v-lines { background-image: repeating-linear-gradient(115deg, transparent 0 34px, color-mix(in srgb, var(--fg) 5%, transparent) 34px 35px); }
+.v-intro-grid { display: grid; gap: clamp(2.25rem, 5vw, 4.5rem); }
+@media (min-width: 56rem) { .v-intro-grid { grid-template-columns: 1.05fr 0.95fr; align-items: center; } }
+.v-statement { font-size: clamp(2.3rem, 5.4vw, 4.6rem); line-height: 1.02; }
+.v-intro .lead { margin-top: 1.6rem; }
+.v-intro p + p { margin-top: 0.9rem; }
+/* painel de vidro com chanfro e reflexo que passa uma vez */
+.v-pane {
+  position: relative; overflow: hidden; display: grid; gap: 1.1rem; padding: 1.7rem 1.9rem;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--vinil-tinta) 5%, transparent);
+  clip-path: polygon(0 0, calc(100% - 2.6rem) 0, 100% 2.6rem, 100% 100%, 0 100%);
+}
+.v-pane::before {
+  content: ""; position: absolute; top: -20%; bottom: -20%; left: -35%; width: 26%; pointer-events: none; skew: -18deg; translate: 520% 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vinil-amarelo) 55%, transparent), transparent);
+}
+.v-pane > div { position: relative; display: grid; gap: 0.2rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
+.v-pane > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.v-pane dt { font-family: var(--font-mono-stack); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.v-pane dd { font-family: var(--font-display-stack); font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 500; line-height: 1.25; }
+[data-reveal="pending"] .v-pane::before { translate: -120% 0; }
+[data-reveal="shown"] .v-pane::before { transition: translate 1.5s var(--ch-ease) 0.5s; }
+
+/* ============================ C. Serviços (três superfícies) ============================ */
+.vs-grid { display: grid; gap: clamp(1.5rem, 3vw, 2rem); }
+@media (min-width: 56rem) {
+  .vs-grid { grid-template-columns: repeat(3, 1fr); align-items: start; }
+  .vs-item-2 { margin-top: clamp(2rem, 5vw, 4rem); } .vs-item-3 { margin-top: clamp(4rem, 10vw, 8rem); }
+}
+.vs-item-1 { --film: var(--vinil-amarelo); --ic: var(--vinil-amarelo); }
+.vs-item-2 { --film: var(--vinil-coral); --ic: var(--vinil-coral); }
+.vs-item-3 { --film: var(--vinil-papel); --ic: var(--vinil-papel); }
+.vs {
+  --vs-cut: clamp(1.4rem, 3vw, 2.4rem);
+  position: relative; display: grid; gap: 0.75rem; align-content: start; overflow: hidden;
+  padding: calc(var(--vs-cut) + 1.4rem) 1.6rem 1.8rem; background: color-mix(in srgb, var(--vinil-papel) 6%, var(--vinil-tinta));
+  clip-path: polygon(0 var(--vs-cut), 100% 0, 100% 100%, 0 100%);
+  transition: background-color 0.4s var(--ch-ease);
+}
+.vs-icon svg { width: 4.5rem; height: 4.5rem; color: var(--ic); transition: translate 0.4s var(--ch-ease); }
+.vs-num { position: absolute; right: 1.2rem; top: calc(var(--vs-cut) + 0.6rem); font-family: var(--font-display-stack); font-size: clamp(2.6rem, 5vw, 3.8rem); line-height: 1; color: var(--vinil-coral); }
+.vs .h3 { font-size: clamp(1.7rem, 2.6vw, 2.2rem); }
+.vs p { max-width: 24rem; }
+/* película que cobre a superfície e se descola: estado final = película fora (só existe «pending» com o Reveal armado) */
+.vs::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--film); clip-path: polygon(124% 0, 124% 0, 106% 100%, 106% 100%); }
+[data-reveal="pending"] .vs::after { clip-path: polygon(0 0, 124% 0, 106% 100%, 0 100%); }
+[data-reveal="shown"] .vs::after { animation: v-film-off 1.3s var(--ch-snap) 0.15s both; }
+@keyframes v-film-off {
+  0% { clip-path: polygon(0 0, 124% 0, 106% 100%, 0 100%); }
+  12% { clip-path: polygon(-3% 0, 121% 0, 103% 100%, -3% 100%); }
+  100% { clip-path: polygon(124% 0, 124% 0, 106% 100%, 106% 100%); }
+}
+@media (hover: hover) {
+  .vs:hover { background-color: color-mix(in srgb, var(--film) 10%, var(--vinil-tinta)); }
+  .vs:hover .vs-icon svg { translate: 0 -4px; }
+}
+
+/* ============================ D. Processo visual ============================ */
+.vp-steps { display: grid; gap: 2.25rem; margin-top: 0.5rem; }
+@media (min-width: 40rem) { .vp-steps { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 64rem) { .vp-steps { grid-template-columns: repeat(4, 1fr); gap: 1.4rem; } }
+.vp-reveal { display: grid; gap: 0.6rem; align-content: start; }
+.vp-art { position: relative; aspect-ratio: 640 / 500; overflow: hidden; background: var(--vinil-tinta); border: 1px solid var(--line); }
+.vp-layer { position: absolute; inset: 0; }
+.vp-3 .vp-film { clip-path: polygon(0 0, 66% 0, 48% 100%, 0 100%); }
+.vp-3 .vp-edge { clip-path: polygon(66% 0, 67.6% 0, 49.6% 100%, 48% 100%); }
+.vp-2 .vs-dims { opacity: 1; }
+.vp-n { font-family: var(--font-mono-stack); font-size: 0.75rem; letter-spacing: 0.16em; margin-top: 0.4rem; }
+.vp .h3 { font-size: clamp(1.35rem, 1.9vw, 1.6rem); }
+/* revelação: contornos desenham-se, a película do passo 3 assenta na diagonal e o passo 4 completa-se */
+[data-reveal="pending"].vp-r1 .ln, [data-reveal="pending"].vp-r2 .ln, [data-reveal="pending"].vp-r3 .vp-layer:first-child .ln { stroke-dashoffset: 1; }
+[data-reveal="shown"] .vp-art .ln { transition: stroke-dashoffset 1s var(--ch-ease) calc(0.2s + var(--i, 0) * 60ms); }
+[data-reveal="pending"].vp-r2 .vs-dims { opacity: 0; }
+[data-reveal="shown"].vp-r2 .vs-dims { transition: opacity 0.8s ease 0.9s; }
+[data-reveal="pending"].vp-r3 .vp-film { clip-path: polygon(0 0, 6% 0, -12% 100%, 0 100%); }
+[data-reveal="pending"].vp-r3 .vp-edge { clip-path: polygon(6% 0, 7.6% 0, -10.4% 100%, -12% 100%); }
+[data-reveal="shown"].vp-r3 .vp-film, [data-reveal="shown"].vp-r3 .vp-edge { transition: clip-path 1.5s var(--ch-snap) 0.5s; }
+[data-reveal="pending"].vp-r4 .vp-film { clip-path: polygon(0 0, 6% 0, -12% 100%, 0 100%); }
+[data-reveal="shown"].vp-r4 .vp-film { transition: clip-path 1.6s var(--ch-snap) 0.6s; }
+
+/* ============================ Materiais: amostras cortadas na diagonal ============================ */
+.v-materiais .lead { margin-top: 1.4rem; }
+.vm-list { display: grid; gap: 1.1rem; }
+.vm { position: relative; display: grid; align-items: end; min-height: 7.5rem; }
+.vm:nth-child(2) { margin-left: clamp(1rem, 4vw, 2.5rem); } .vm:nth-child(3) { margin-left: clamp(2rem, 8vw, 5rem); }
+.vm-film { position: absolute; inset: 0; background: var(--vinil-amarelo); clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
+.vm-gloss .vm-film { background: linear-gradient(115deg, var(--vinil-amarelo) 0 36%, color-mix(in srgb, var(--vinil-papel) 70%, var(--vinil-amarelo)) 40% 47%, var(--vinil-amarelo) 51%); }
+.vm-matte .vm-film::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.22;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.vm-perf .vm-film { background: radial-gradient(var(--vinil-tinta) 26%, transparent 28%) 0 0 / 14px 14px, var(--vinil-amarelo); }
+.vm-name { position: relative; justify-self: start; margin: 0 0 0.9rem 1.6rem; padding: 0.35rem 0.8rem; background: var(--vinil-amarelo); color: var(--vinil-tinta); font-family: var(--font-display-stack); font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 600; line-height: 1.1; }
+[data-reveal="pending"] .vm-film { clip-path: polygon(8% 0, 8% 0, 0 100%, 0 100%); }
+[data-reveal="shown"] .vm-film { transition: clip-path 1.1s var(--ch-snap) calc(0.2s + var(--n, 0) * 0.15s); }
+[data-reveal="pending"] .vm-name { opacity: 0; translate: -1rem 0; }
+[data-reveal="shown"] .vm-name { transition: opacity 0.6s ease calc(0.7s + var(--n, 0) * 0.15s), translate 0.7s var(--ch-ease) calc(0.7s + var(--n, 0) * 0.15s); }
+
+/* ============================ E. Portefólio ============================ */
+.v-portfolio .gallery-empty { position: relative; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 3%, transparent); padding: clamp(1.75rem, 4vw, 3.25rem); clip-path: polygon(2.4rem 0, 100% 0, 100% 100%, 0 100%, 0 2.4rem); }
+.v-portfolio .gallery-frame { width: 16rem; max-width: 100%; }
+.v-portfolio .gallery-frame span { border-color: var(--vinil-tinta); }
+
+/* ============================ F. Orçamento (superfície amarela) ============================ */
+.v-cta { position: relative; overflow: clip; }
+.v-cta-film-wrap { position: absolute; right: -4%; top: -10%; bottom: -10%; width: min(34rem, 46%); pointer-events: none; }
+.v-cta-film { display: block; width: 100%; height: 100%; background: var(--vinil-coral); clip-path: polygon(34% 0, 100% 0, 66% 100%, 0 100%); }
+.v-cta-grid { position: relative; z-index: 1; display: grid; gap: 2.25rem; align-items: end; }
+@media (min-width: 56rem) { .v-cta-grid { grid-template-columns: 1.3fr 0.7fr; } }
+.v-cta .v-cta-title { font-size: clamp(3rem, 8.4vw, 7.4rem); line-height: 0.94; letter-spacing: -0.02em; }
+.v-cta .lead { margin-top: 1.25rem; max-width: 30rem; color: var(--fg); }
+.v-cta-action { display: grid; gap: 1.4rem; justify-items: start; }
+.v-ways { display: grid; gap: 0.35rem; font-weight: 700; }
+.v-ways a { text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+.v-cta .btn:hover { box-shadow: 0.2rem 0.2rem 0 var(--vinil-papel); }
+
+/* ============================ G. Fecho ============================ */
+.v-gr {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem 1.5rem; align-items: center; margin-top: 0.5rem;
+  padding: 1.6rem clamp(1.6rem, 4vw, 3rem); text-decoration: none; background: var(--vinil-papel); color: var(--vinil-tinta);
+  clip-path: polygon(0 0, calc(100% - 1.6rem) 0, 100% 100%, 1.6rem 100%); transition: translate 0.4s var(--ch-ease), background-color 0.3s ease;
+}
+.v-gr-kicker { font-family: var(--font-display-stack); font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 600; line-height: 1; }
+.v-gr-text { font-weight: 700; }
+@media (hover: hover) { .v-gr:hover { translate: 0.6rem 0; background: var(--vinil-amarelo); } }
+.v-gr:focus-visible { background: var(--vinil-amarelo); }
+.v-index { margin-top: clamp(2rem, 5vw, 3rem); border-top: 1px solid var(--fg); }
+.v-index li { border-bottom: 1px solid var(--line); }
+.v-index-row { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1.5rem; align-items: center; padding: 1.3rem 0.5rem; text-decoration: none; transition: color 0.3s ease; }
+@media (min-width: 56rem) { .v-index-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; } }
+.v-index-row::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--vinil-amarelo); clip-path: polygon(0 0, 0 0, -8% 100%, -8% 100%); transition: clip-path 0.5s var(--ch-snap); }
+.v-index-name { font-family: var(--font-display-stack); font-size: clamp(1.7rem, 3.6vw, 2.7rem); font-weight: 500; line-height: 1.1; }
+.v-index-sum { grid-column: 1; font-size: 0.98rem; }
+@media (min-width: 56rem) { .v-index-sum { grid-column: auto; } }
+.v-index-row svg { grid-row: 1; grid-column: 2; }
+@media (min-width: 56rem) { .v-index-row svg { grid-row: auto; grid-column: auto; } }
+.v-index-row:focus-visible { color: var(--vinil-tinta); }
+.v-index-row:focus-visible::before { clip-path: polygon(0 0, 108% 0, 100% 100%, 0 100%); }
+@media (hover: hover) {
+  .v-index-row:hover { color: var(--vinil-tinta); }
+  .v-index-row:hover::before { clip-path: polygon(0 0, 108% 0, 100% 100%, 0 100%); }
+}
+.v-sign { margin-top: clamp(3rem, 8vw, 5.5rem); padding-top: 1.4rem; position: relative; font-family: var(--font-mono-stack); font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; }
+.v-sign::before { content: ""; position: absolute; left: 0; top: 0; width: min(24rem, 60%); height: 0.7rem; background: var(--vinil-amarelo); clip-path: polygon(0.7rem 0, 100% 0, calc(100% - 0.7rem) 100%, 0 100%); }
+
+/* ============================ Movimento reduzido e modo «none» ============================ */
+@media (prefers-reduced-motion: reduce) {
+  .vh *, .vs::after { animation: none !important; }
+  .vs, .vs-icon svg, .v-pane::before, .vm-film, .vm-name, .v-gr, .v-index-row, .v-index-row::before, .vp-art * { transition: none !important; }
+}
+html[data-mo="none"] .vh, html[data-mo="none"] .vh * { animation: none !important; }
+html[data-mo="none"] .vs, html[data-mo="none"] .vs *, html[data-mo="none"] .vs::after, html[data-mo="none"] .vp-art *, html[data-mo="none"] .vm-film, html[data-mo="none"] .vm-name, html[data-mo="none"] .v-pane::before { animation: none !important; transition: none !important; }

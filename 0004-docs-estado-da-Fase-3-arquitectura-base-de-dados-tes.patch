@@ -1,0 +1,302 @@
+From 6b55502bd75567ab8a5ac9d9d082692dcc229cbb Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 12:54:19 +0000
+Subject: [PATCH 04/11] docs: estado da Fase 3, arquitectura, base de dados,
+ testes e decisoes
+
+---
+ docs/DECISIONS.md                 |   7 ++
+ docs/FASE-3-ARQUITECTURA.md       |  23 +++++
+ docs/FASE-3-BASE-DE-DADOS.md      |  24 ++++++
+ docs/FASE-3-DECISOES-PENDENTES.md | 134 ++++++++++++++++++++++++++++++
+ docs/FASE-3-PROGRESSO.md          |  33 ++++++++
+ docs/FASE-3-TESTES.md             |  20 +++++
+ 6 files changed, 241 insertions(+)
+ create mode 100644 docs/FASE-3-ARQUITECTURA.md
+ create mode 100644 docs/FASE-3-BASE-DE-DADOS.md
+ create mode 100644 docs/FASE-3-DECISOES-PENDENTES.md
+ create mode 100644 docs/FASE-3-PROGRESSO.md
+ create mode 100644 docs/FASE-3-TESTES.md
+
+diff --git a/docs/DECISIONS.md b/docs/DECISIONS.md
+index 109b6ee..90fc3a5 100644
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -36,3 +36,10 @@ Aprovada pelo responsável pelo projeto, na atualização formal do âmbito da F
+ 3. Partículas: TSL só em vertex (sem compute) para correr igual em WebGPU e WebGL 2; Canvas 2D e SVG como fallbacks; nenhuma cor fora das paletas oficiais.
+ 4. `"type": "module"` em `apps/web` e `packages/design-tokens` para eliminar `MODULE_TYPELESS_PACKAGE_JSON`.
+ 5. Fase 2 continua **aberta**; a Fase 3 não foi iniciada.
++
++
++## D5 — Fase 3 autorizada e base oficial (08/12/2026)
++1. O proprietário autorizou formalmente o início da Fase 3 e indicou como base oficial `ASVATH-SITE-fase2-auditoria-final.zip`.
++2. Ponto de recuperação: tag `fase-2-base-validada`; trabalho em branch `fase-3`. O ZIP não tinha `.git`: a reconciliação com o repositório remoto é uma pendência.
++3. Sem novas dependências nesta etapa. Pendente de instalação com rede (decisão 15): driver PostgreSQL `pg`. Hash de palavras-passe: `node:crypto` scrypt (Argon2id não verificado no runtime de desenvolvimento).
++4. Preços permanecem em código; sem faturação, catálogos nem anexos. Estados de submissão: os propostos em `apps/admin/src/lib/model.ts` (P16 por aprovar).
+diff --git a/docs/FASE-3-ARQUITECTURA.md b/docs/FASE-3-ARQUITECTURA.md
+new file mode 100644
+index 0000000..b7d45c0
+--- /dev/null
++++ b/docs/FASE-3-ARQUITECTURA.md
+@@ -0,0 +1,23 @@
++# Fase 3 — Arquitectura (apenas o que está implementado)
++
++Monorepo inalterado (`apps/web`, `apps/admin`, `packages/design-tokens`). Sem novos pacotes de workspace (um `package.json` novo exigiria alterar o `pnpm-lock.yaml`, impossível sem rede).
++
++## Submissões (`apps/web`)
++```
++POST /api/submissions  (app/api/submissions/route.ts, runtime nodejs)
++  └─ lib/server/submissions/handler.ts   fluxo e códigos HTTP (dependências injectadas, sem Next)
++       ├─ origem (Sec-Fetch-Site / Origin), Content-Type, tamanho (16 KiB)
++       ├─ rate limit por HMAC(IP) antes de ler o corpo        → app.consume_rate_limit
++       ├─ lib/server/submissions/parse.ts  corpo não fiável → regras do contrato (contract.ts)
++       └─ lib/server/db.ts                gravação → app.submit_submission (idempotente)
++```
++- **201** só com a linha devolvida pela base de dados; **422** erros por campo; **429** + `Retry-After`; **503** falha de BD/limitador/configuração; honeypot → 400 neutro; **nunca** 201 sem gravação.
++- O email não participa neste fluxo; a notificação é uma linha em `app.notifications` criada na mesma transacção.
++- Logs: só eventos e códigos técnicos (nenhum dado pessoal).
++- Sem `ANTISPAM_SECRET` o endpoint responde 503 (sem segredo por omissão).
++
++## Autenticação (`apps/admin/src/lib/server/auth`) — primitivas
++`password.ts` (scrypt, política 12–128, hash dummy anti-enumeração), `session.ts` (token 256 bits, só hash SHA-256, expiração por inactividade/absoluta, CSRF por HMAC, cookies `__Host-`/HttpOnly/SameSite=Strict/Secure), `permissions.ts` (ADMIN/OPERATOR/READER). **Ainda não ligadas a rotas** (login, middleware, painel: próxima etapa).
++
++## Base de dados
++Ver `docs/FASE-3-BASE-DE-DADOS.md`.
+diff --git a/docs/FASE-3-BASE-DE-DADOS.md b/docs/FASE-3-BASE-DE-DADOS.md
+new file mode 100644
+index 0000000..c956383
+--- /dev/null
++++ b/docs/FASE-3-BASE-DE-DADOS.md
+@@ -0,0 +1,24 @@
++# Fase 3 — Base de dados
++
++**Estado: migrações revistas, NÃO executadas.** Ficheiros: `db/migrations/0001…0007`, `db/roles.local.sql` (papéis locais), `scripts/db/migrate.mjs`.
++
++| Migração | Conteúdo |
++|---|---|
++| 0001 | Schema `app`; fecha `public`; `ALTER DEFAULT PRIVILEGES` (sem grants automáticos) |
++| 0002 | `admin_users`, `sessions` (guarda hash do token) |
++| 0003 | `submissions` (tabela única, CHECKs por categoria, `UNIQUE(client_submission_id)`), `submission_status_history` |
++| 0004 | `notifications` (outbox, `UNIQUE(submission_id,type)`) |
++| 0005 | `audit_log` (imutável: triggers), `rate_limit_buckets`, `login_attempts` |
++| 0006 | Funções `SECURITY DEFINER` (dono `asvath_definer`, `search_path` fixo, EXECUTE explícito): `submit_submission`, `consume_rate_limit`, `change_submission_status`, `claim_notifications`, `finish_notification` |
++| 0007 | Grants por papel; `REVOKE UPDATE, DELETE, TRUNCATE` em auditoria/histórico |
++
++Estados em `submissions` são **os propostos** (P16, por aprovar). Sem faturação, catálogos nem anexos.
++
++## Papéis
++`asvath_web` só EXECUTE em `submit_submission` e `consume_rate_limit`. `asvath_admin`: leitura, gestão de utilizadores/sessões, INSERT em auditoria, `change_submission_status`. `asvath_worker`: só `claim_notifications` e `finish_notification`. `asvath_migrator`: dono do esquema (CI/deploy).
++
++## Testes de permissões a executar (por papel real)
++web: SELECT/INSERT directo → erro; `submit_submission` → ok; repetição do mesmo `client_submission_id` → mesmo id e uma só notificação · admin: UPDATE/DELETE/TRUNCATE em `audit_log` → erro; UPDATE directo em `submissions` → erro; DDL → erro · worker: SELECT em tabelas → erro; dois workers nunca recebem a mesma notificação · PUBLIC: EXECUTE e USAGE → erro · novas tabelas sem grants automáticos · constraints (categoria/estado/quantidade/canal de contacto/formato do id).
++
++## Pontos abertos
++Neon (pooling e funções `SECURITY DEFINER`, criação de papéis), rate limit em BD vs outro armazenamento (D-02), `asvath_admin` lê `password_hash` (avaliar função de verificação), retenção/limpeza (P13).
+diff --git a/docs/FASE-3-DECISOES-PENDENTES.md b/docs/FASE-3-DECISOES-PENDENTES.md
+new file mode 100644
+index 0000000..95a5bb8
+--- /dev/null
++++ b/docs/FASE-3-DECISOES-PENDENTES.md
+@@ -0,0 +1,134 @@
++# FASE 3 — DECISÕES RESERVADAS AO PROPRIETÁRIO
++
++> **PRELIMINAR · 08/12/2026.** Nenhuma destas decisões foi tomada nem presumida. As «opções recomendadas» são **propostas técnicas** para o proprietário aceitar, alterar ou rejeitar. Não se indicam preços: os custos têm de ser confirmados com cada fornecedor.
++> Base oficial: `ASVATH-SITE-fase2-auditoria-final.zip`. A Fase 3 continua **bloqueada** até à aprovação formal da Fase 2 e à autorização expressa.
++
++## Quadro-resumo
++
++| # | Decisão | Urgência | Bloqueia |
++|---|---|---|---|
++| 0 | Aprovar a Fase 2, autorizar a Fase 3, commit/tag de recuperação (F-08) | **Bloqueio geral** | Tudo |
++| 1 | Alojamento e região | Alta | Rate limit, worker, deploy, ligações à BD |
++| 2 | Domínio e DNS | Alta | Email, HTTPS/HSTS, cookies, URLs públicas |
++| 3 | Fornecedor e remetente de email | Alta | Envio de notificações |
++| 4 | Destinatários das notificações | Alta | Envio de notificações |
++| 5 | Mecanismo de autenticação | Alta | Login, sessões, painel |
++| 6 | Recuperação de acesso e 2FA | Média | Fluxo de acesso |
++| 7 | Estados e transições (mensagens e orçamentos) | Alta | Painel, constraints de estado |
++| 8 | Retenção e eliminação de dados | Média | Limpeza, privacidade |
++| 9 | Política de anexos | Baixa | Módulo de ficheiros |
++| 10 | Regras finais dos campos do formulário | Média | Validação (servidor e BD) |
++| 11 | Primeiro administrador | Média | Arranque do painel |
++| 12 | Política de logs | Média | Auditoria, privacidade |
++| 13 | Textos legais e privacidade | Alta (antes de publicar) | Publicação |
++| 14 | Alteração do âmbito (faturação, catálogos, preços na BD, notas internas, gestão de utilizadores) | Média | Esquema |
++| 15 | Dependências externas relevantes | Média | Etapas B–D |
++
++Decisões já tomadas pelas orientações, para confirmar: preços permanecem **em código**; **sem** faturação nem catálogos editáveis; anexos **desactivados** por omissão.
++
++---
++
++## 0. Aprovação da Fase 2, autorização e ponto de recuperação
++- **Decidir:** aprovar a Fase 2 (após as decisões do Agente 1: F-01 Rolote→Restaurante, F-02 paleta da Gráfica, F-03/F-04/F-05 correcções, F-08 commit) e autorizar o início da Fase 3.
++- **Porquê:** sem commit/tag não há ponto de recuperação (o ZIP oficial não tem `.git`; 54 alterações por guardar).
++- **Bloqueia:** toda a implementação.
++- **Recomendação:** commit + tag da Fase 2 aprovada, num repositório que eu possa receber; Fase 3 em branch própria.
++- **Impacto:** sem custo; reduz risco de perda e de conflitos entre agentes.
++
++## 1. Alojamento e região
++- **Porquê:** define se o rate limit e o worker podem viver em memória/processo, como se agenda o worker e como se ligam à Neon.
++- **Bloqueia:** rate limiting definitivo, worker, deploy, estratégia de ligação.
++- **Recomendação técnica:** alojamento compatível com Next.js (Node 24), com **tarefas agendadas** e variáveis de ambiente seguras, e **região próxima da região Neon** para reduzir latência. Região concreta a decidir com o proprietário.
++- **Impacto:** custo recorrente; serverless exige rate limit em BD e atenção a *cold starts*; servidor persistente simplifica workers mas exige manutenção. Escolha final **não** é minha.
++
++## 2. Domínio e DNS
++- **Porquê:** o email público é um Gmail provisório (P5); sem domínio próprio não há SPF/DKIM/DMARC, HTTPS definitivo, `Secure` cookies fiáveis nem HSTS.
++- **Bloqueia:** envio profissional, HSTS, URLs do painel nas notificações, `NEXT_PUBLIC_SITE_URL` correcto.
++- **Recomendação:** domínio próprio, painel num subdomínio separado (ex.: `admin.` — nome a decidir), com HTTPS obrigatório.
++- **Impacto:** custo anual de domínio; melhora segurança e entregabilidade.
++
++## 3. Fornecedor e remetente de email
++- **Porquê:** não se pode inventar fornecedor, credenciais nem remetente.
++- **Bloqueia:** envio real (a outbox e o worker são implementáveis sem isto, mas o envio fica **BLOQUEADO POR DEPENDÊNCIA EXTERNA**).
++- **Recomendação:** serviço transaccional com API/SMTP, domínio de envio verificado (SPF/DKIM/DMARC). Fornecedor a decidir pelo proprietário (custo, região, limites).
++- **Impacto:** custo por volume (provavelmente baixo); manutenção mínima; dependência externa de disponibilidade.
++
++## 4. Destinatários das notificações
++- **Porquê:** quem recebe o quê (mensagens vs. orçamentos) é decisão empresarial.
++- **Bloqueia:** envio.
++- **Recomendação:** lista configurável por variável de ambiente, **mínimo de dados no email** (categoria, id, data/hora, ligação ao painel).
++- **Impacto:** nenhum custo; privacidade melhorada por minimização.
++
++## 5. Mecanismo de autenticação
++- **Porquê:** é a barreira de acesso a dados pessoais de clientes.
++- **Bloqueia:** login, sessões, ligação do painel a dados.
++- **Recomendação:** credenciais próprias + sessões em BD (token de 256 bits, só o hash guardado), hash **Argon2id** (ou alternativa se o alojamento não o suportar), cookies `HttpOnly/Secure/SameSite`, CSRF, limite de tentativas. Alternativa: biblioteca de autenticação (**dependência nova a aprovar**).
++- **Impacto:** a opção própria tem superfície pequena mas exige testes rigorosos; biblioteca reduz código, aumenta dependências e actualizações.
++
++## 6. Recuperação de acesso e 2FA
++- **Porquê:** perder o acesso de administrador bloqueia o negócio; 2FA reduz risco de roubo de conta.
++- **Bloqueia:** fluxos de recuperação e de segundo factor.
++- **Recomendação:** recuperação por **redefinição feita por outro ADMIN** (sem email) numa 1.ª versão; **2FA (TOTP) recomendado para o papel ADMIN**.
++- **Impacto:** TOTP adiciona complexidade e dependência; sem 2FA o risco de comprometer contas é maior.
++
++## 7. Estados e transições
++- **Porquê:** só existem estados **propostos** (`apps/admin/src/lib/model.ts`); não há matriz de transições aprovada.
++- **Bloqueia:** painel de gestão, validação de transições, CHECK de estados na BD (rascunho assume os propostos).
++- **Recomendação:** aprovar os estados propostos (mensagens: Nova, Em análise, Respondida, Arquivada, Spam; orçamentos: Recebido … Cancelado) e indicar as transições permitidas.
++- **Impacto:** alterar estados depois exige migração; decidir cedo evita retrabalho.
++
++## 8. Retenção e eliminação de dados
++- **Porquê:** dados pessoais (nome, telefone, email, mensagem) não devem ser guardados indefinidamente sem finalidade.
++- **Bloqueia:** jobs de limpeza, anonimização, texto de privacidade.
++- **Recomendação:** o proprietário define prazos por categoria e se se elimina ou anonimiza; sugestão técnica: anonimização em vez de apagar quando houver histórico associado.
++- **Impacto:** reduz risco e custo de armazenamento; exige tarefa agendada. Prazos exactos dependem de validação jurídica.
++
++## 9. Política de anexos
++- **Porquê:** ficheiros recebidos são um vector de ataque e de dados pessoais.
++- **Bloqueia:** módulo de ficheiros.
++- **Recomendação:** **manter desactivado** na versão inicial (estado actual do contrato).
++- **Impacto:** activá-los exige armazenamento privado, validação de conteúdo, limites, retenção e custos adicionais.
++
++## 10. Regras finais dos campos
++- **Porquê:** `FIELD_RULES`/`LIMITS` são provisórios; o servidor e a BD vão impor as regras.
++- **Bloqueia:** validação final e CHECKs.
++- **Recomendação:** confirmar as regras provisórias actuais (mensagem: nome + telefone ou email + mensagem; orçamento: nome + telefone ou email + tipo de serviço) e limites de tamanho.
++- **Impacto:** mudar regras depois obriga a migração e a alteração do contrato (ficheiro partilhado com a Fase 2).
++
++## 11. Primeiro administrador
++- **Porquê:** não pode haver credenciais fixas no código.
++- **Bloqueia:** arranque do painel.
++- **Recomendação:** o proprietário indica quem é; criação por **procedimento único de linha de comandos**, palavra-passe pedida interactivamente e registada na auditoria.
++- **Impacto:** nenhum custo; exige um momento de configuração controlado.
++
++## 12. Política de logs
++- **Porquê:** logs podem expor dados pessoais; auditoria é também requisito de segurança.
++- **Bloqueia:** eventos a registar e retenção.
++- **Recomendação:** registar login/logout, falhas de login, mudanças de estado, gestão de utilizadores; **nunca** palavras-passe, tokens ou IP em claro (apenas hash com segredo).
++- **Impacto:** pequena sobrecarga de armazenamento; melhora rastreabilidade.
++
++## 13. Textos legais e privacidade
++- **Porquê:** o formulário recolhe dados pessoais; não se declara conformidade sem validação jurídica.
++- **Bloqueia:** **publicação** (não o desenvolvimento).
++- **Recomendação:** a empresa envia os textos validados por jurista; eu limito-me a integrá-los e a documentar os pontos técnicos (dados recolhidos, finalidade, retenção, subcontratantes como alojamento e email).
++- **Impacto:** risco legal se omitido; o custo é jurídico, não técnico.
++
++## 14. Alteração do âmbito
++- **Porquê:** o primeiro superprompt mencionava faturação, catálogos e workers genéricos; o âmbito aprovado não os inclui. Também estão por decidir: notas internas, atribuição de responsável, gestão de utilizadores pelo painel, preços na BD.
++- **Bloqueia:** esquema e painel nessas funções.
++- **Recomendação:** **fora do âmbito** faturação e catálogos; preços em código; gestão de utilizadores e notas internas só se o proprietário as quiser.
++- **Impacto:** cada módulo extra aumenta superfície de ataque, testes e manutenção.
++
++## 15. Dependências externas relevantes
++- **Porquê:** `verify:site` impõe lista fechada de dependências; cada nova exige edição desse verificador e registo em `DECISIONS.md`.
++- **Bloqueia:** Etapas B–D conforme a dependência.
++- **Recomendação:** pedir aprovação apenas do **mínimo**: driver PostgreSQL, biblioteca de hash de palavras-passe (se o runtime não tiver), cliente do fornecedor de email e (opcional) validação de esquemas. Sem ORM.
++- **Impacto:** cada dependência traz custo de actualização e de segurança; versões fixas.
++
++---
++
++## O que posso fazer **sem** nenhuma destas decisões (após autorização)
++Esquema, migrações e papéis de BD; função de submissão idempotente; validação no servidor; endpoint `POST /api/submissions`; ligação do formulário; autenticação base (com a opção recomendada, se aprovada); painel com dados reais; outbox e worker (sem envio real); rate limiting em BD; auditoria; CSP em *Report-Only*; testes; documentação; teste de restauro em ambiente de desenvolvimento.
++
++## O que fica BLOQUEADO POR DEPENDÊNCIA EXTERNA enquanto faltar decisão
++Envio real de email (3, 4, 2); deploy e agendamento do worker (1); HSTS e URLs finais (2); texto de privacidade (13); prazos de retenção (8).
+diff --git a/docs/FASE-3-PROGRESSO.md b/docs/FASE-3-PROGRESSO.md
+new file mode 100644
+index 0000000..57ac660
+--- /dev/null
++++ b/docs/FASE-3-PROGRESSO.md
+@@ -0,0 +1,33 @@
++# Fase 3 — Estado de execução (08/12/2026)
++
++Base: `ASVATH-SITE-fase2-auditoria-final.zip` (indicada pelo proprietário). Ponto de recuperação: tag `fase-2-base-validada`; trabalho na branch `fase-3`.
++Legenda: **IT** implementado e testado · **INT** implementado, não testado integralmente · **EXT** pendente de configuração externa · **DEC** pendente de decisão · **NI** não implementado.
++
++## Aviso sobre a base
++O ZIP oficial não inclui `.git`. O commit/tag foram criados **a partir desse ZIP** (histórico novo: não contém o commit da Fase 1 nem o remoto GitHub). É preciso reconciliar com o repositório do proprietário (ver `docs/FASE-3-ENTREGA-PARCIAL.md` ou o relatório da sessão). A auditoria da Fase 2 listava correcções (F-03, F-04/F-05) que **não estão neste ZIP**; se o proprietário as aplicou, vêm noutro commit — a Fase 3 não toca nos ficheiros envolvidos (`loading.tsx`, `Reveal`).
++
++## Limitações do ambiente desta sessão
++Node 22 (projecto exige ≥ 24.12), **sem pnpm, sem `node_modules`, sem rede e sem PostgreSQL**. Por isso **não foram executados**: `pnpm install --frozen-lockfile`, `tsc`, ESLint, `next build`, testes contra PostgreSQL, testes de browser/e2e e regressão visual.
++
++## Estado por requisito
++
++| Requisito | Estado | Nota |
++|---|---|---|
++| Ponto de recuperação Git + branch | IT | Ver aviso acima |
++| Migrações 0001–0007 (esquema, papéis, constraints, funções) | **INT** | Revistas estaticamente (corrigidas colisões de nomes em PL/pgSQL); **nunca executadas**. Executor `scripts/db/migrate.mjs` também não testado |
++| Papéis `asvath_*` e permissões | **INT** | Definidos em SQL; testes positivos/negativos **por escrever e executar** (lista em `docs/FASE-3-BASE-DE-DADOS.md`) |
++| `POST /api/submissions`: validação servidor, normalização, honeypot, limites de corpo, origem, rate limit, idempotência, 201/422/429/503 | **INT** | Lógica pura **testada** (26 testes com BD simulada); não testado contra PostgreSQL nem num servidor Next real |
++| Ligação `pg` | **EXT** | Driver por instalar (sem rede). `lib/server/db.ts` carrega-o dinamicamente |
++| Formulário ligado ao backend | INT | Activa-se com `NEXT_PUBLIC_SUBMISSIONS_ENDPOINT=/api/submissions`; **nenhum ficheiro de UI foi alterado** |
++| Hash de palavras-passe, tokens, CSRF, cookies, expiração, matriz de papéis | **IT (unidade)** | 10 testes. scrypt; Argon2id não verificável aqui |
++| Login/logout, sessões em BD, middleware, rotas protegidas, primeiro administrador | NI | Próxima etapa |
++| Painel com dados reais, estados, histórico | NI / DEC | Estados dependem de P16 |
++| Outbox, worker, email | NI / EXT | Funções SQL escritas (INT); envio depende de fornecedor, remetente e destinatários |
++| CSP, HSTS, Permissions-Policy | NI | HSTS depende de HTTPS confirmado |
++| Auditoria (tabela imutável) | INT | SQL; sem escrita pela aplicação ainda |
++| Backups e restauro | NI | Depende do plano Neon e de um teste real |
++| Testes e2e, regressão visual, build | NI | Exigem ambiente com Node 24, pnpm, rede e Chromium |
++
++## Verificadores do projecto (executáveis aqui)
++`node scripts/verify-foundation.mjs` e `node scripts/verify-site.mjs`: **passam** com as alterações (a instalação de `node_modules` não pôde ser verificada).
++Testes unitários: web 55/55 (29 existentes + 26 novos), admin 10/10 (novos), design-tokens 7/7.
+diff --git a/docs/FASE-3-TESTES.md b/docs/FASE-3-TESTES.md
+new file mode 100644
+index 0000000..4f78939
+--- /dev/null
++++ b/docs/FASE-3-TESTES.md
+@@ -0,0 +1,20 @@
++# Fase 3 — Testes
++
++## Executados nesta sessão (Node 22, sem BD, sem browser)
++| Suite | Resultado |
++|---|---|
++| `apps/web` — `node --test "src/**/*.test.ts"` | 55/55 (29 pré-existentes + 26 novos: parse, handler, adaptador SQL) |
++| `apps/admin` — `node --test "src/**/*.test.ts"` | 10/10 (auth: hash, tokens, expiração, CSRF, cookies, permissões) |
++| `packages/design-tokens` | 7/7 |
++| `scripts/verify-foundation.mjs`, `scripts/verify-site.mjs` | passam (instalação não verificada) |
++
++Cobrem: 201 só após gravação; BD/limitador/segredo em falta ⇒ 503; 422/429/413/415/405/403/400; honeypot; idempotência (simulada); consulta SQL constante com dados só em parâmetros; log sem dados pessoais; compatibilidade das respostas com `parseSubmissionResponse` do cliente.
++
++## NÃO executados (requerem ambiente completo)
++`pnpm install --frozen-lockfile`, `tsc`, ESLint, `next build`; migrações e permissões em PostgreSQL; concorrência; integração HTTP real; e2e/regressão visual (Chromium); testes de notificações, login e CSP. **Não há qualquer afirmação de que passam.**
++
++## Comandos para o ambiente completo
++```
++pnpm install --frozen-lockfile && pnpm check
++docker compose up -d db   # PostgreSQL 17 local; criar papéis (db/roles.local.sql) e correr scripts/db/migrate.mjs
++```
+-- 
+2.43.0
+

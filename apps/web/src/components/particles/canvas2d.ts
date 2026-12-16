@@ -1,3 +1,4 @@
+import { createFpsGuard } from "@/lib/particles/fpsGuard";
 import { particleAt } from "@/lib/particles/simulate";
 import type { SimState } from "@/lib/particles/simulate";
 import type { ParticleRenderer, RendererFactory } from "./types";
@@ -9,11 +10,17 @@ export const createCanvas2DRenderer: RendererFactory = async (canvas, layout, op
   const state: SimState = { assemble: 0, time: 0, aspect: 1, centerX: 0, pointerX: 9, pointerY: 9, pointerStrength: 0 };
   const out = new Float32Array(4);
   const t0 = performance.now();
-  let w = 1, h = 1, raf = 0, running = false;
+  let w = 1, h = 1, raf = 0, running = false, lastDraw = 0;
+  // A deriva e lenta: 30 fps bastam e poupam ~metade da CPU/bateria. O travao desiste (-> estatico) se nem 22 fps se aguentam.
+  const FRAME_MS = 1000 / 30 - 2;
+  const guard = createFpsGuard({ warmup: 30, sample: 60, slowMs: 45, onSlow: () => opts.onLost?.() });
 
   const draw = (now: number) => {
     raf = 0;
     if (!running) return;
+    if (now - lastDraw < FRAME_MS) { raf = requestAnimationFrame(draw); return; }
+    lastDraw = now;
+    guard.tick(now);
     state.time = (now - t0) / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -40,7 +47,7 @@ export const createCanvas2DRenderer: RendererFactory = async (canvas, layout, op
       w = Math.max(1, nw); h = Math.max(1, nh); state.aspect = w / h;
       canvas.width = Math.round(w * opts.dpr); canvas.height = Math.round(h * opts.dpr);
     },
-    setRunning: (r) => { running = r; if (r && !raf) raf = requestAnimationFrame(draw); if (!r && raf) { cancelAnimationFrame(raf); raf = 0; } },
+    setRunning: (r) => { running = r; if (!r) { guard.reset(); lastDraw = 0; } if (r && !raf) raf = requestAnimationFrame(draw); if (!r && raf) { cancelAnimationFrame(raf); raf = 0; } },
     dispose: () => { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); },
   } satisfies ParticleRenderer;
 };

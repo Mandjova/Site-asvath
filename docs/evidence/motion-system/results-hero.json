@@ -1,0 +1,107 @@
+[
+  {
+    "n": "Hero: todos os elementos coreografados têm animação",
+    "ok": true,
+    "d": "13/13"
+  },
+  {
+    "n": "Hero: ordem hierárquica (identificador → título → texto → botões)",
+    "ok": true,
+    "d": "60 < 160 < 280 < 520 < 700.0000000000001 < 810"
+  },
+  {
+    "n": "Hero: desenho (arcos/porta) começa depois do título e antes do texto",
+    "ok": true,
+    "d": "arco 300, porta 560, texto 520"
+  },
+  {
+    "n": "Hero: keyframes sobrepostos (cada elemento começa antes de o anterior acabar)",
+    "ok": true,
+    "d": "line1@160<eyebrow fim 760; line2@280<line1 fim 1160; lead@520<line2 fim 1280; btn1@700.0000000000001<lead fim 1270"
+  },
+  {
+    "n": "Hero: sequência completa ≤ 2,2 s (sem esperas)",
+    "ok": true,
+    "d": "1700 ms"
+  },
+  {
+    "n": "Hero: elementos distintos usam animações distintas (não é o mesmo fade)",
+    "ok": true,
+    "d": "ch-label,ch-title,ch-wipe,ch-fade,ch-draw,ch-door,ch-base,ch-plate,ch-text,ch-cta"
+  },
+  {
+    "n": "Antecipação: título desce (0,5em→0,58em) antes de subir",
+    "ok": true,
+    "d": "0px 51.2px → 0px 59.392px → 0px 1.45158e-05px"
+  },
+  {
+    "n": "Antecipação: botão afunda (14px→19px) e encolhe (0,96→0,945) antes de subir",
+    "ok": true,
+    "d": "0px 14px → 0px 18.9746px → 0px 5.1457e-06px | escala 0.96 → 0.945076 → 1"
+  },
+  {
+    "n": "Antecipação: placa do logótipo recua (−40px→−51px) antes de ocupar a posição",
+    "ok": true,
+    "d": "-40px → -51.1843px → -1.31639e-05px"
+  },
+  {
+    "n": "Antecipação: placa aumenta ligeiramente a escala (1,04→1,075) antes de assentar em 1",
+    "ok": true,
+    "d": "1.04 → 1.07495 → 1"
+  },
+  {
+    "n": "Hero: sem erros na consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /areas: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /grafica: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /vinil: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /higienizacao: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /restaurante: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /serralharia: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Hero /farmacia: sem erros de consola",
+    "ok": true,
+    "d": ""
+  },
+  {
+    "n": "Áreas: cada uma tem a sua animação de título (6 distintas)",
+    "ok": true,
+    "d": "ch-wipe, ch-peel, ch-flow, ch-plate-rot, ch-cut, ch-iris"
+  },
+  {
+    "n": "Áreas: Gráfica=varredura, Vinil=descolagem, Higienização=água, Restaurante=rotação, Serralharia=corte, Farmácia=íris",
+    "ok": true,
+    "d": ""
+  }
+]

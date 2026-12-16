@@ -25,6 +25,8 @@ export interface Capabilities {
   deviceMemory?: number;
   cores?: number;
   narrow: boolean;
+  /** Ponteiro grosso (ecra tactil). Com `narrow` identifica um telemovel. */
+  coarse?: boolean;
   hasWebGPU: boolean;
   hasWebGL2: boolean;
   hasCanvas2D: boolean;
@@ -44,6 +46,9 @@ export const MAX_DPR: Record<Tier, number> = { high: 1.75, mid: 1.25, low: 1 };
 export function pickBackend(c: Capabilities): Backend {
   if (c.reducedMotion) return "static";
   if (tierFor(c) === "low") return "static";
+  // Telemovel (estreito + tactil): o Three.js custa ~312 KB gzip (1,16 MB a analisar) por um efeito decorativo, e o Safari/iOS
+  // nem declara deviceMemory. Canvas2D (1 KB) corre a mesma formula; sem Canvas2D fica a composicao estatica.
+  if (c.narrow && c.coarse) return c.hasCanvas2D ? "canvas2d" : "static";
   if (c.hasWebGPU) return "webgpu";
   if (c.hasWebGL2) return "webgl2";
   if (c.hasCanvas2D) return "canvas2d";
@@ -60,6 +65,19 @@ export function introDelayMs(introAttr: string | undefined): number {
   if (introAttr === "skip") return 0;
   if (introAttr === "lite") return 1500;
   return 4300;
+}
+
+/** Atraso ate a montagem, descontado o tempo ja decorrido desde o carregamento (performance.now()). */
+export function remainingIntroDelayMs(introAttr: string | undefined, elapsedMs: number): number {
+  return Math.max(0, introDelayMs(introAttr) - Math.max(0, elapsedMs));
+}
+
+/**
+ * Quando comecar a descarregar o renderer. O chunk (e o init do GPU) nao deve competir com a abertura: espera-se ate
+ * `margin` ms antes da montagem (tempo para descarregar e arrancar), e comeca ja se a abertura nao existe ou ja acabou.
+ */
+export function particleLoadWaitMs(introAttr: string | undefined, elapsedMs: number, margin = 900): number {
+  return Math.max(0, remainingIntroDelayMs(introAttr, elapsedMs) - margin);
 }
 
 export type TslBackend = "webgpu" | "webgl2";

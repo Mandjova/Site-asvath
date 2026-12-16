@@ -1,0 +1,6 @@
+M	apps/web/next.config.ts
+D	apps/web/src/app/rolote/page.tsx
+A	apps/web/src/lib/particles/artworks.test.ts
+M	apps/web/src/lib/particles/artworks.ts
+A	apps/web/src/lib/routes.test.ts
+A	scripts/diagnose-universos.mjs

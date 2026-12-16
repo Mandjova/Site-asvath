@@ -1,0 +1,62 @@
+/*
+ * Filhos das revelações. O Reveal (Motion) marca o contentor com data-reveal="pending" (armado, abaixo da dobra) e
+ * "shown" (a entrar). Aqui, formas, linhas, números, ícones e imagens interiores respondem a esse mesmo relógio, com
+ * o atraso em cascata (identificadores → imagens → texto). Só transform individual (translate/scale/rotate), opacity e clip-path.
+ * Sem JavaScript ou com movimento reduzido nenhum contentor é armado, por isso nada fica escondido.
+ */
+
+/* Identificadores: a linha desenha-se antes do texto assentar */
+[data-reveal="pending"] .eyebrow::before { scale: 0 1; transform-origin: left center; }
+[data-reveal="shown"] .eyebrow::before { transform-origin: left center; transition: scale 0.8s var(--ch-snap) 0.12s; }
+
+/* Numerais e marcadores: entram da esquerda, depois do bloco */
+[data-reveal="pending"] :is(.num-large, .plan-num, .g-num) { translate: -0.22em 0; opacity: 0; }
+[data-reveal="shown"] :is(.num-large, .plan-num, .g-num) { transition: translate 1s var(--ch-ease) 0.2s, opacity 0.7s ease 0.2s; }
+
+/* Ícones de factos: rodam e assentam */
+[data-reveal="pending"] .fact > svg { scale: 0.5; rotate: -14deg; opacity: 0; }
+[data-reveal="shown"] .fact > svg { transition: scale 0.8s var(--ch-ease) 0.25s, rotate 0.8s var(--ch-ease) 0.25s, opacity 0.5s ease 0.25s; }
+
+/* Setas das ligações: entram a seguir ao texto (mantém o movimento do hover) */
+[data-reveal="pending"] .arrow-link svg { translate: -14px 0; opacity: 0; }
+[data-reveal="shown"] .arrow-link svg { transition: transform 0.25s var(--ease), translate 0.6s var(--ch-ease) 0.5s, opacity 0.5s ease 0.5s; }
+
+/* Imagens (galeria): a máscara abre (Reveal media) e a imagem assenta de uma escala maior */
+.g-img { overflow: hidden; }
+[data-reveal="pending"] .g-img img { scale: 1.16; }
+[data-reveal="shown"] .g-img img { transition: scale 1.7s var(--ch-ease) 0.1s; }
+[data-reveal="pending"] .gallery-frame span { scale: 0 1; transform-origin: left center; }
+[data-reveal="shown"] .gallery-frame span { transition: scale 0.8s var(--ch-snap) calc(0.2s + var(--n, 0) * 0.12s); }
+.gallery-frame span:nth-child(2) { --n: 1; } .gallery-frame span:nth-child(3) { --n: 2; }
+
+/* Tabela de preços: linhas em cascata (de cima para baixo, com sobreposição) */
+.price-table tbody tr:nth-child(1) { --n: 0; } .price-table tbody tr:nth-child(2) { --n: 1; } .price-table tbody tr:nth-child(3) { --n: 2; } .price-table tbody tr:nth-child(4) { --n: 3; }
+.price-table tbody tr:nth-child(5) { --n: 4; } .price-table tbody tr:nth-child(6) { --n: 5; } .price-table tbody tr:nth-child(7) { --n: 6; } .price-table tbody tr:nth-child(8) { --n: 7; }
+[data-reveal="pending"] .price-table tbody tr { opacity: 0; translate: -18px 0; }
+[data-reveal="shown"] .price-table tbody tr { transition: opacity 0.6s ease calc(0.25s + var(--n, 0) * 0.09s), translate 0.8s var(--ch-ease) calc(0.25s + var(--n, 0) * 0.09s), background-color 0.3s ease; }
+[data-reveal="pending"] .price-icon svg { scale: 0.4; rotate: -20deg; }
+[data-reveal="shown"] .price-icon svg { transition: scale 0.7s var(--ch-ease) calc(0.4s + var(--n, 0) * 0.09s), rotate 0.7s var(--ch-ease) calc(0.4s + var(--n, 0) * 0.09s); }
+
+/* Aplicação de vinil: pictogramas descolam da esquerda (película que se aplica) */
+[data-reveal="pending"] .target > svg { clip-path: inset(0 100% 0 0); translate: -14px 0; }
+[data-reveal="shown"] .target > svg { transition: clip-path 0.9s var(--ch-snap) 0.2s, translate 0.9s var(--ch-snap) 0.2s; }
+
+/* Mosaico de áreas: cada forma entra com a identidade da sua área */
+.tile-wrap[data-reveal="pending"] .unit-tile::before { opacity: 0; }
+.tile-wrap[data-reveal="shown"] .unit-tile::before { transition: opacity 0.5s ease 0.25s, scale 1.2s var(--ch-ease) 0.25s, translate 1s var(--ch-ease) 0.25s, rotate 1s var(--ch-ease) 0.25s; }
+.tile-wrap[data-reveal="pending"] .tile-farmacia::before { scale: 0; }
+.tile-wrap[data-reveal="shown"] .tile-farmacia::before { transition-timing-function: ease, cubic-bezier(0.25, 0.1, 0.25, 1), ease, ease; }
+.tile-wrap[data-reveal="pending"] .tile-serralharia::before { translate: 42% -22%; rotate: 8deg; }
+.tile-wrap[data-reveal="shown"] .tile-serralharia::before { transition-timing-function: ease, ease, cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 0.4s, 0.7s, 0.7s, 0.7s; }
+.tile-wrap[data-reveal="pending"] .tile-restaurante::before { scale: 0.3; rotate: -55deg; }
+.tile-wrap[data-reveal="shown"] .tile-restaurante::before { transition-timing-function: ease, cubic-bezier(0.34, 1.2, 0.5, 1), ease, cubic-bezier(0.34, 1.2, 0.5, 1); }
+.tile-wrap[data-reveal="pending"] .tile-higienizacao::before { translate: 0 75%; }
+.tile-wrap[data-reveal="shown"] .tile-higienizacao::before { transition-timing-function: ease, ease, cubic-bezier(0.22, 1, 0.36, 1), ease; transition-duration: 0.5s, 0.5s, 1.3s, 0.5s; }
+
+/* Linhas de «por publicar» e passos: o rótulo carimba depois do conteúdo */
+[data-reveal="pending"] .pending-tag { scale: 1.25; opacity: 0; }
+[data-reveal="shown"] .pending-tag { transition: scale 0.5s var(--ch-ease) 0.55s, opacity 0.4s ease 0.55s; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] * , [data-reveal] *::before { transition: none !important; }
+}

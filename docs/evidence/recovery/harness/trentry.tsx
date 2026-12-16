@@ -1,0 +1,8 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { PageTransitions } from "@/components/PageTransitions";
+import { usePathname } from "next/navigation";
+const Home = () => (<><section style={{background:"#101010",color:"#F4F0E7",padding:"4rem",minHeight:"60vh"}}><p style={{color:"#C6A15B",letterSpacing:".2em"}}>ASVATH</p><h1 style={{fontSize:"5rem",margin:0,fontFamily:"serif"}}>A World of Possibilities</h1><p><a href="/grafica" id="go" style={{color:"#C6A15B",fontSize:"1.6rem"}}>Gráfica →</a></p></section><section style={{background:"#F4F0E7",color:"#101010",padding:"3rem",minHeight:"40vh"}}><h2 style={{fontFamily:"serif",fontSize:"3rem"}}>Áreas de actividade</h2><p><a href="/farmacia">Farmácia</a> · <a href="/restaurante">Restaurante</a></p></section></>);
+const Grafica = () => (<><section style={{background:"#171717",color:"#F5F1E8",padding:"4rem",minHeight:"60vh"}}><p style={{color:"#F04B35",letterSpacing:".2em"}}>GRÁFICA</p><h1 style={{fontSize:"6rem",margin:0,fontFamily:"serif"}}>Composição <em style={{color:"#F2C94D"}}>impressa</em>.</h1></section><section style={{background:"#F5F1E8",color:"#171717",padding:"3rem",minHeight:"40vh"}}><h2 style={{fontFamily:"serif",fontSize:"3rem"}}>Impressão</h2></section></>);
+function App(){ const p = usePathname(); return (<><PageTransitions /><header style={{position:"fixed",top:0,left:0,right:0,height:56,background:"#101010",color:"#F4F0E7",display:"flex",alignItems:"center",padding:"0 2rem",zIndex:20,borderBottom:"1px solid #C6A15B"}}>ASVATH · navegação</header><main id="conteudo" style={{paddingTop:56}}>{p==="/grafica"?<Grafica/>:<Home/>}</main></>); }
+createRoot(document.getElementById("root")!).render(<App/>);

@@ -1,4 +1,5 @@
 import { tslPlan } from "@/lib/particles/config";
+import { createFpsGuard } from "@/lib/particles/fpsGuard";
 import type { TslBackend } from "@/lib/particles/config";
 import { DELAY_SPREAD, POINTER_RADIUS } from "@/lib/particles/simulate";
 import type { ParticleRenderer, RendererFactory } from "./types";
@@ -120,7 +121,10 @@ export const createTslRenderer: RendererFactory = async (canvas, layout, opts) =
 
     const t0 = performance.now();
     let running = false;
+    // Travao por FPS real: se a media passar de ~33 fps de ritmo (30 ms/frame), degrada para Canvas2D (e, se ainda assim lento, estatico).
+    const guard = createFpsGuard({ warmup: 60, sample: 120, slowMs: 30, onSlow: () => opts.onLost?.() });
     const frame = () => {
+      guard.tick(performance.now());
       uTime.value = (performance.now() - t0) / 1000;
       renderer.render(scene, camera);
     };
@@ -140,6 +144,7 @@ export const createTslRenderer: RendererFactory = async (canvas, layout, opts) =
       setRunning: (r) => {
         if (r === running) return;
         running = r;
+        if (!r) guard.reset();
         ignore(renderer.setAnimationLoop(r ? frame : null));
       },
       dispose: () => {

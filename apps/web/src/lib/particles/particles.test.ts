@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PARTICLE_VARIANTS, introDelayMs, nextBackend, paletteFor, pickBackend, tierFor, tslPlan } from "./config.ts";
+import { PARTICLE_VARIANTS, introDelayMs, nextBackend, paletteFor, particleLoadWaitMs, pickBackend, remainingIntroDelayMs, tierFor, tslPlan } from "./config.ts";
 import type { Capabilities } from "./config.ts";
 import { palettes } from "../../../../../packages/design-tokens/src/palettes.ts";
 import { buildLayout } from "./layouts.ts";
@@ -84,4 +84,24 @@ test("cadeia completa: cada falha leva ao backend seguinte com o plano certo, at
   const seen: string[] = [];
   while (b !== "static") { seen.push(b === "canvas2d" ? b : `${b}:force=${tslPlan(b).forceWebGL}`); b = nextBackend(b); }
   assert.deepEqual(seen, ["webgpu:force=false", "webgl2:force=true", "canvas2d"]);
+});
+
+test("telemovel (estreito + tactil) usa Canvas2D em vez do Three.js; tablet e PC mantem o renderer GPU", () => {
+  assert.equal(pickBackend({ ...good, narrow: true, coarse: true }), "canvas2d");
+  assert.equal(pickBackend({ ...good, narrow: true, coarse: true, hasCanvas2D: false }), "static");
+  assert.equal(pickBackend({ ...good, narrow: false, coarse: true }), "webgpu", "tablet largo");
+  assert.equal(pickBackend({ ...good, narrow: true, coarse: false }), "webgpu", "janela estreita com rato");
+  assert.equal(pickBackend({ ...good, narrow: true, coarse: true, deviceMemory: 2 }), "static", "low continua estatico");
+});
+test("o atraso da montagem desconta o tempo ja decorrido; nunca e negativo", () => {
+  assert.equal(remainingIntroDelayMs(undefined, 1000), 3300);
+  assert.equal(remainingIntroDelayMs(undefined, 9000), 0);
+  assert.equal(remainingIntroDelayMs("skip", 0), 0);
+  assert.equal(remainingIntroDelayMs("lite", 500), 1000);
+});
+test("o descarregamento do renderer espera pela abertura (margem 0,9 s) e arranca logo sem abertura", () => {
+  assert.equal(particleLoadWaitMs(undefined, 0), 3400);
+  assert.equal(particleLoadWaitMs(undefined, 3500), 0);
+  assert.equal(particleLoadWaitMs("skip", 0), 0);
+  assert.equal(particleLoadWaitMs("lite", 0), 600);
 });

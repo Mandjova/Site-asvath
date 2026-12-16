@@ -1,0 +1,267 @@
+From e9bf6a3e20e71b9d67c0dde43f4ea5c7ed58295d Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Wed, 9 Dec 2026 18:50:05 +0000
+Subject: [PATCH] fix(web): /rolote passa a redireccionamento 308 para
+ /restaurante; artworkSvg exaustivo; testes de SVG e rotas; diagnostico de
+ universos
+
+---
+ apps/web/next.config.ts                     |  4 +
+ apps/web/src/app/rolote/page.tsx            | 15 ----
+ apps/web/src/lib/particles/artworks.test.ts | 88 +++++++++++++++++++++
+ apps/web/src/lib/particles/artworks.ts      |  7 ++
+ apps/web/src/lib/routes.test.ts             | 38 +++++++++
+ scripts/diagnose-universos.mjs              | 41 ++++++++++
+ 6 files changed, 178 insertions(+), 15 deletions(-)
+ delete mode 100644 apps/web/src/app/rolote/page.tsx
+ create mode 100644 apps/web/src/lib/particles/artworks.test.ts
+ create mode 100644 apps/web/src/lib/routes.test.ts
+ create mode 100644 scripts/diagnose-universos.mjs
+
+diff --git a/apps/web/next.config.ts b/apps/web/next.config.ts
+index 88079d9..6c70cdb 100644
+--- a/apps/web/next.config.ts
++++ b/apps/web/next.config.ts
+@@ -25,6 +25,10 @@ const config: NextConfig = {
+   reactStrictMode: true,
+   poweredByHeader: false,
+   transpilePackages: ["@asvath/design-tokens"],
++  // «Rolote» deixou de ser um universo: o Restaurante é o serviço aprovado. Redirecção permanente (308).
++  async redirects() {
++    return [{ source: "/rolote", destination: "/restaurante", permanent: true }];
++  },
+   async headers() {
+     return [
+       {
+diff --git a/apps/web/src/app/rolote/page.tsx b/apps/web/src/app/rolote/page.tsx
+deleted file mode 100644
+index 53ec234..0000000
+--- a/apps/web/src/app/rolote/page.tsx
++++ /dev/null
+@@ -1,15 +0,0 @@
+-import { UnitPage } from "@/components/UnitPage";
+-import { pageMetadata } from "@/lib/metadata";
+-import { units } from "@/lib/units";
+-
+-const unit = units.find((u) => u.id === "rolote");
+-
+-export const metadata = pageMetadata({
+-  title: "Rolote",
+-  description: unit?.description ?? "Rolote, ASVATH.",
+-  path: "/rolote",
+-});
+-
+-export default function Page() {
+-  return <UnitPage id="rolote" />;
+-}
+diff --git a/apps/web/src/lib/particles/artworks.test.ts b/apps/web/src/lib/particles/artworks.test.ts
+new file mode 100644
+index 0000000..7097a66
+--- /dev/null
++++ b/apps/web/src/lib/particles/artworks.test.ts
+@@ -0,0 +1,88 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { artworkSvg } from "./artworks.ts";
++import { PARTICLE_VARIANTS, paletteFor } from "./config.ts";
++import { palettes } from "../../../../../packages/design-tokens/src/palettes.ts";
++
++const ARITY: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
++const NUM = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
++const TAGS = new Set(["svg", "path", "circle", "rect", "ellipse", "g", "line", "polyline", "polygon"]);
++
++/** Valida os dados de um caminho SVG: comandos conhecidos, número de argumentos, flags de arco, sem lixo. */
++export function pathErrors(d: string): string[] {
++  const errs: string[] = [];
++  const src = d.trim();
++  if (!/^[Mm]/.test(src)) errs.push("o caminho não começa por M");
++  const re = /([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)/g;
++  let consumed = 0, m: RegExpExecArray | null;
++  while ((m = re.exec(src))) {
++    consumed += m[0].length;
++    const cmd = m[1]!.toUpperCase(), body = m[2]!;
++    if (body.replace(NUM, "").replace(/[\s,]/g, "") !== "") errs.push(`argumentos inválidos em ${m[1]}${body}`);
++    const nums = body.match(NUM) ?? [];
++    const n = ARITY[cmd]!;
++    if (n === 0 ? nums.length !== 0 : nums.length === 0 || nums.length % n !== 0) errs.push(`${m[1]} com ${nums.length} argumentos (múltiplos de ${n})`);
++    if (cmd === "A") for (let i = 0; i + 6 < nums.length + 0; i += 7) if (!["0", "1"].includes(nums[i + 3]!) || !["0", "1"].includes(nums[i + 4]!)) errs.push("flags de arco inválidas");
++  }
++  if (consumed !== src.length) errs.push("texto fora de comandos");
++  return errs;
++}
++
++/** Verifica que o SVG é bem formado (tags equilibradas, atributos entre aspas) e só usa cores permitidas. */
++export function svgErrors(svg: string, allowed: Set<string>): string[] {
++  const errs: string[] = [];
++  if (/NaN|undefined|Infinity|\[object/.test(svg)) errs.push("valor inválido (NaN/undefined/Infinity/[object])");
++  const tag = /<(\/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/y;
++  const stack: string[] = [];
++  let i = 0;
++  while (i < svg.length) {
++    if (svg[i] !== "<") { errs.push(`texto inesperado em ${i}`); break; }
++    tag.lastIndex = i;
++    const m = tag.exec(svg);
++    if (!m) { errs.push(`tag malformada em ${i}: ${svg.slice(i, i + 40)}`); break; }
++    const [all, close, name, attrs, self] = m as unknown as [string, string, string, string, string];
++    if (!TAGS.has(name)) errs.push(`tag não permitida: ${name}`);
++    if (close) { if (stack.pop() !== name) errs.push(`fecho sem abertura: ${name}`); }
++    else {
++      for (const a of attrs.matchAll(/([\w:-]+)="([^"]*)"/g)) {
++        const [, k, v] = a as unknown as [string, string, string];
++        if (k === "d") errs.push(...pathErrors(v).map((e) => `d: ${e}`));
++        if ((k === "fill" || k === "stroke") && v !== "none" && !allowed.has(v)) errs.push(`cor não oficial: ${v}`);
++        if (["cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "stroke-width"].includes(k) && !Number.isFinite(Number(v))) errs.push(`número inválido em ${k}="${v}"`);
++      }
++      if (!self) stack.push(name);
++    }
++    i += all.length;
++  }
++  if (stack.length) errs.push(`tags por fechar: ${stack.join(",")}`);
++  if (!/^<svg [^>]*viewBox="0 0 400 400"/.test(svg)) errs.push("falta svg/viewBox 0 0 400 400");
++  return errs;
++}
++
++test("artworkSvg cobre TODAS as variantes e cada SVG é bem formado, com caminhos válidos e só cores oficiais", () => {
++  for (const v of PARTICLE_VARIANTS) {
++    const pal = paletteFor(v, palettes);
++    assert.equal(pal.length, 4, `${v}: paleta de 4 cores`);
++    const svg = artworkSvg(v, pal);
++    assert.ok(svg.length > 100, `${v}: composição não vazia`);
++    assert.deepEqual(svgErrors(svg, new Set(pal)), [], v);
++  }
++});
++
++test("variante sem composição lança (exaustividade em runtime)", () => {
++  assert.throws(() => artworkSvg("inexistente" as never, ["#000000", "#000000", "#000000", "#000000"]), /sem composição/);
++});
++
++test("o validador detecta SVG e caminhos inválidos (teste do próprio teste)", () => {
++  assert.ok(pathErrors("M10 10L20").length > 0);
++  assert.ok(pathErrors("L10 10").length > 0);
++  assert.ok(pathErrors("M10 10X5").length > 0);
++  assert.ok(pathErrors("M10 10a5 5 0 2 1 4 4").length > 0);
++  assert.deepEqual(pathErrors("M10 10h20v-5a8 8 0 0 1 8 8z"), []);
++  const ok = new Set(["#000000"]);
++  assert.ok(svgErrors('<svg viewBox="0 0 400 400"><circle r="NaN"/></svg>', ok).length > 0);
++  assert.ok(svgErrors('<svg viewBox="0 0 400 400"><rect fill=#000/></svg>', ok).length > 0);
++  assert.ok(svgErrors('<svg viewBox="0 0 400 400"><g></svg>', ok).length > 0);
++  assert.ok(svgErrors('<svg viewBox="0 0 400 400"><rect fill="#123456"/></svg>', ok).length > 0);
++  assert.deepEqual(svgErrors('<svg xmlns="x" viewBox="0 0 400 400" fill="none"><rect x="1" fill="#000000"/></svg>', ok), []);
++});
+diff --git a/apps/web/src/lib/particles/artworks.ts b/apps/web/src/lib/particles/artworks.ts
+index 2fd0584..6722a44 100644
+--- a/apps/web/src/lib/particles/artworks.ts
++++ b/apps/web/src/lib/particles/artworks.ts
+@@ -1,5 +1,10 @@
+ import type { ParticleVariant } from "./config";
+ 
++/** Exaustividade explícita: se for acrescentada uma variante sem desenho, o TypeScript falha aqui e, em runtime, lança. */
++function assertNever(x: never): never {
++  throw new Error(`artworkSvg: variante sem composição: ${String(x)}`);
++}
++
+ /**
+  * Composições gráficas por área (SVG 400×400, fundo transparente, só cores das paletas oficiais).
+  * Fonte ÚNICA: servem de imagem estática (fallback / movimento reduzido) e de origem das partículas (amostragem de píxeis).
+@@ -37,5 +42,7 @@ export function artworkSvg(v: ParticleVariant, pal: string[]): string {
+     case "higienizacao": // gota, ondas e bolhas
+       return wrap(`<path d="M200 36C150 110 110 160 110 214a90 90 0 0 0 180 0c0-54-40-104-90-178z" fill="${c}"/><path d="M0 300c50-36 100 36 200 0s150-36 200 0v100H0z" fill="${a}"/><path d="M0 344c60-30 110 30 200 0s140-30 200 0v56H0z" fill="${b}"/>`
+         + `<circle cx="318" cy="150" r="20" fill="${b}"/><circle cx="86" cy="130" r="12" fill="${a}"/><circle cx="340" cy="230" r="9" fill="${c}"/><path d="M160 200a40 40 0 0 0 28 40" stroke="${a}" stroke-width="8" stroke-linecap="round"/>`);
++    default:
++      return assertNever(v);
+   }
+ }
+diff --git a/apps/web/src/lib/routes.test.ts b/apps/web/src/lib/routes.test.ts
+new file mode 100644
+index 0000000..e26d8e0
+--- /dev/null
++++ b/apps/web/src/lib/routes.test.ts
+@@ -0,0 +1,38 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { existsSync } from "node:fs";
++import { readFile } from "node:fs/promises";
++import { units } from "./units.ts";
++
++const root = new URL("../../", import.meta.url);
++
++test("Restaurante é o universo aprovado e Rolote já não existe como unidade nem como página", () => {
++  assert.ok(units.some((u) => u.id === "restaurante"));
++  assert.ok(!units.some((u) => (u.id as string) === "rolote"));
++  assert.ok(existsSync(new URL("src/app/restaurante/page.tsx", root)));
++  assert.ok(!existsSync(new URL("src/app/rolote/page.tsx", root)), "/rolote não pode ser uma página");
++});
++
++test("/rolote redirecciona de forma permanente para /restaurante", async () => {
++  const cfg = await readFile(new URL("next.config.ts", root), "utf8");
++  assert.match(cfg, /source:\s*"\/rolote",\s*destination:\s*"\/restaurante",\s*permanent:\s*true/);
++});
++
++test("sitemap tem /restaurante e não tem /rolote", async () => {
++  const s = await readFile(new URL("src/app/sitemap.ts", root), "utf8");
++  assert.ok(s.includes('"/restaurante"') && !s.includes("rolote"));
++});
++
++test("nenhuma ligação interna aponta para /rolote (só a redirecção o menciona)", async () => {
++  const { readdir } = await import("node:fs/promises");
++  const hits: string[] = [];
++  async function walk(dir: URL) {
++    for (const e of await readdir(dir, { withFileTypes: true })) {
++      const u = new URL(e.name + (e.isDirectory() ? "/" : ""), dir);
++      if (e.isDirectory()) await walk(u);
++      else if (/\.(tsx?|css|md)$/.test(e.name) && !e.name.endsWith(".test.ts") && (await readFile(u, "utf8")).includes("/rolote")) hits.push(e.name);
++    }
++  }
++  await walk(new URL("src/", root));
++  assert.deepEqual(hits, []);
++});
+diff --git a/scripts/diagnose-universos.mjs b/scripts/diagnose-universos.mjs
+new file mode 100644
+index 0000000..86cf9b1
+--- /dev/null
++++ b/scripts/diagnose-universos.mjs
+@@ -0,0 +1,41 @@
++// Diagnóstico SÓ DE LEITURA da coerência entre os universos (Restaurante/Vinil) numa árvore do projecto.
++// Uso (na raiz do repositório):  node scripts/diagnose-universos.mjs
++// Não altera nada. Imprime, para cada verificação, OK / FALHA e o que procurar.
++import { existsSync, readFileSync } from "node:fs";
++import { join } from "node:path";
++
++const root = process.cwd();
++const w = (p) => join(root, "apps/web/src", p);
++const read = (p) => (existsSync(w(p)) ? readFileSync(w(p), "utf8") : null);
++const checks = [];
++const add = (id, desc, ok, hint) => checks.push({ id, desc, ok, hint });
++
++const units = read("lib/units.ts");
++const cfg = read("lib/particles/config.ts");
++const art = read("lib/particles/artworks.ts");
++const intro = read("components/Intro.tsx");
++const replay = read("components/ReplayIntro.tsx");
++const rolote = read("app/rolote/page.tsx");
++const resto = read("app/restaurante/page.tsx");
++const nextCfg = existsSync(join(root, "apps/web/next.config.ts")) ? readFileSync(join(root, "apps/web/next.config.ts"), "utf8") : "";
++
++const unionOf = (src, name) => { const m = src?.match(new RegExp(`export type ${name}\\s*=([^;]+);`)); return m ? m[1] : ""; };
++add("D1/D2", 'UnitId contém "restaurante" (e não "rolote")', /"restaurante"/.test(unionOf(units, "UnitId")) && !/"rolote"/.test(unionOf(units, "UnitId")), "lib/units.ts está numa versão anterior à consolidação do Restaurante");
++add("D3", "Intro.tsx exporta INTRO_REPLAY_EVENT (se ReplayIntro existir)", !replay || /export const INTRO_REPLAY_EVENT/.test(intro ?? ""), "Intro.tsx e ReplayIntro.tsx são de versões diferentes");
++add("D3b", "ReplayIntro está em uso (não órfão)", !replay || /ReplayIntro/.test(read("components/SiteFooter.tsx") ?? ""), "componente órfão: decidir remover ou ligar");
++const pv = unionOf(cfg, "ParticleVariant");
++add("D5", 'ParticleVariant contém "vinil"', /"vinil"/.test(pv), "lib/particles/config.ts anterior à variante Vinil");
++add("D6", 'ParticleVariant contém "restaurante"', /"restaurante"/.test(pv), "lib/particles/config.ts anterior à variante Restaurante");
++const cases = [...(art ?? "").matchAll(/case "([a-z]+)"/g)].map((m) => m[1]);
++const variants = [...pv.matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
++add("D4", "artworkSvg tem um case para cada variante e fecho exaustivo", variants.length > 0 && variants.every((v) => cases.includes(v)) && /assertNever|default:/.test(art ?? ""), `faltam casos: ${variants.filter((v) => !cases.includes(v)).join(", ") || "(nenhum; falta default/assertNever)"}`);
++add("R1", "/restaurante existe como página", !!resto, "falta apps/web/src/app/restaurante/page.tsx");
++add("R2", "/rolote não é página e redirecciona 308 para /restaurante", !rolote && /source:\s*"\/rolote"[^}]*destination:\s*"\/restaurante"[^}]*permanent:\s*true/.test(nextCfg), "ver apps/web/next.config.ts e apps/web/src/app/rolote");
++const pal = existsSync(join(root, "packages/design-tokens/src/palettes.ts")) ? readFileSync(join(root, "packages/design-tokens/src/palettes.ts"), "utf8") : "";
++add("P1", "Paleta da Gráfica inclui #FF5A1F", /FF5A1F/i.test(pal), "packages/design-tokens/src/palettes.ts na paleta antiga");
++add("S1", 'scripts.check usa "pnpm build" (não "pnpmbuild")', !/pnpmbuild/.test(readFileSync(join(root, "package.json"), "utf8")), "erro de escrita em package.json");
++
++let bad = 0;
++for (const c of checks) { if (!c.ok) bad++; console.log(`${c.ok ? "OK    " : "FALHA "} ${c.id.padEnd(6)} ${c.desc}${c.ok ? "" : `\n         → ${c.hint}`}`); }
++console.log(`\n${checks.length - bad}/${checks.length} verificações OK`);
++process.exitCode = bad ? 1 : 0;
+-- 
+2.43.0
+

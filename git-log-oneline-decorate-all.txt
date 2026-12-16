@@ -1,0 +1,12 @@
+0d62f21 (HEAD -> fase-3) docs: progresso, plano de integracao, autenticacao, seguranca, operacao e testes
+dc17f7c test(db): testes de integracao com papeis reais (escritos, nao executados)
+236ef51 feat(seguranca): CSP em Report-Only, Permissions-Policy e endpoint de relatorios
+d65c897 feat(scripts): primeiro administrador (CLI) e worker da outbox (sem fornecedor de email)
+75122b3 feat(admin): login, middleware e paginas com dados reais (dashboard, caixa de entrada, detalhe, estados)
+912549b feat(admin): servicos de autenticacao e caixa de entrada, stores PostgreSQL e testes
+57e1146 docs: corrigir referencia na nota sobre a base
+6b55502 docs: estado da Fase 3, arquitectura, base de dados, testes e decisoes
+e3dfabf feat(admin): primitivas de autenticacao (scrypt, sessoes, CSRF, cookies, papeis) + testes
+c348b64 feat(web): POST /api/submissions (validacao servidor, rate limit, idempotencia) + testes
+c3381e0 feat(db): migracoes 0001-0007, papeis e executor (revistas, nao executadas)
+2474074 (tag: fase-2-base-validada, main) chore: base da Fase 2 (ASVATH-SITE-fase2-auditoria-final.zip) - ponto de recuperacao

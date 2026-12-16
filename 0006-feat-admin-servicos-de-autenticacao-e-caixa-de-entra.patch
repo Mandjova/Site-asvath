@@ -1,0 +1,815 @@
+From 912549b8add0005b0480f2c8f620e53426c506f4 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 23:04:22 +0000
+Subject: [PATCH 06/11] feat(admin): servicos de autenticacao e caixa de
+ entrada, stores PostgreSQL e testes
+
+---
+ .../admin/src/lib/server/auth/service.test.ts | 148 ++++++++++++++++++
+ apps/admin/src/lib/server/auth/service.ts     | 117 ++++++++++++++
+ apps/admin/src/lib/server/context.ts          |  52 ++++++
+ apps/admin/src/lib/server/csp-report.ts       |  38 +++++
+ apps/admin/src/lib/server/db.ts               |  25 +++
+ .../src/lib/server/inbox/service.test.ts      |  75 +++++++++
+ apps/admin/src/lib/server/inbox/service.ts    |  68 ++++++++
+ apps/admin/src/lib/server/ip.ts               |  13 ++
+ apps/admin/src/lib/server/pg-stores.ts        | 128 +++++++++++++++
+ apps/admin/src/lib/service-labels.ts          |  10 ++
+ apps/admin/src/lib/status-labels.ts           |  41 +++++
+ 11 files changed, 715 insertions(+)
+ create mode 100644 apps/admin/src/lib/server/auth/service.test.ts
+ create mode 100644 apps/admin/src/lib/server/auth/service.ts
+ create mode 100644 apps/admin/src/lib/server/context.ts
+ create mode 100644 apps/admin/src/lib/server/csp-report.ts
+ create mode 100644 apps/admin/src/lib/server/db.ts
+ create mode 100644 apps/admin/src/lib/server/inbox/service.test.ts
+ create mode 100644 apps/admin/src/lib/server/inbox/service.ts
+ create mode 100644 apps/admin/src/lib/server/ip.ts
+ create mode 100644 apps/admin/src/lib/server/pg-stores.ts
+ create mode 100644 apps/admin/src/lib/service-labels.ts
+ create mode 100644 apps/admin/src/lib/status-labels.ts
+
+diff --git a/apps/admin/src/lib/server/auth/service.test.ts b/apps/admin/src/lib/server/auth/service.test.ts
+new file mode 100644
+index 0000000..c117578
+--- /dev/null
++++ b/apps/admin/src/lib/server/auth/service.test.ts
+@@ -0,0 +1,148 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { hashPassword } from "./password.ts";
++import { LOGIN_LIMITS, login, logout, validateSession } from "./service.ts";
++import type { AuditEntry, AuthStore, SessionRow, UserRow } from "./service.ts";
++import { SESSION_ABSOLUTE_SECONDS, SESSION_IDLE_SECONDS, hashSessionToken } from "./session.ts";
++
++const FAST = { N: 1024, r: 8, p: 1, keyLen: 32 };
++const SECRET = "segredo-de-teste-com-32-bytes-ou-mais!!";
++const T0 = new Date("2026-12-08T10:00:00Z");
++
++async function setup(over: Partial<{ active: boolean; role: UserRow["role"]; weakHash: boolean }> = {}) {
++  const user: UserRow = {
++    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", email: "admin@exemplo.test", name: "Admin", role: over.role ?? "ADMIN",
++    active: over.active ?? true, passwordHash: await hashPassword("palavra-passe-correcta", FAST),
++  };
++  const sessions = new Map<string, SessionRow>();
++  const audits: AuditEntry[] = [];
++  const attempts: Array<{ success: boolean }> = [];
++  const counters = new Map<string, number>();
++  let now = T0;
++  let failStore = false;
++  const store: AuthStore = {
++    async findUserByEmail(e) { if (failStore) throw new Error("db"); return e === user.email ? user : null; },
++    async createSession(idHash, userId, expiresAt) {
++      sessions.set(idHash.toString("hex"), { idHash, createdAt: now, lastSeenAt: now, expiresAt, revokedAt: null, user: { id: userId, email: user.email, name: user.name, role: user.role, active: user.active } });
++    },
++    async getSession(idHash) { if (failStore) throw new Error("db"); return sessions.get(idHash.toString("hex")) ?? null; },
++    async touchSession(idHash, n) { const s = sessions.get(idHash.toString("hex")); if (s) s.lastSeenAt = n; },
++    async revokeSession(idHash) { const s = sessions.get(idHash.toString("hex")); if (s) s.revokedAt = now; },
++    async updatePasswordHash(_id, h) { user.passwordHash = h; },
++    async markLogin() {},
++    async recordAttempt(a) { attempts.push({ success: a.success }); },
++    async audit(e) { audits.push(e); },
++    async consume(scope, key, _w, max) { const k = scope + key.toString("hex"); const n = (counters.get(k) ?? 0) + 1; counters.set(k, n); return n > max ? 60 : 0; },
++  };
++  const deps = { store, secret: SECRET, now: () => now, params: FAST };
++  return { user, sessions, audits, attempts, deps, setNow: (d: Date) => (now = d), fail: (v: boolean) => (failStore = v) };
++}
++const ok = { email: "admin@exemplo.test", password: "palavra-passe-correcta", ip: "203.0.113.5" };
++
++test("login válido: cria sessão (só o hash fica guardado), audita sem dados sensíveis", async () => {
++  const s = await setup();
++  const r = await login(ok, s.deps);
++  assert.ok(r.ok);
++  if (r.ok) {
++    assert.equal(r.maxAgeSeconds, SESSION_ABSOLUTE_SECONDS);
++    assert.equal(s.sessions.size, 1);
++    assert.ok(![...s.sessions.keys()].some((k) => k === r.token));
++    assert.ok(s.sessions.has(hashSessionToken(r.token).toString("hex")));
++    assert.equal(r.user.email, "admin@exemplo.test");
++    assert.ok(!("passwordHash" in r.user));
++  }
++  assert.deepEqual(s.audits.map((a) => a.action), ["LOGIN_SUCCESS"]);
++  assert.ok(!JSON.stringify(s.audits).includes("palavra-passe") && !JSON.stringify(s.audits).includes("@"));
++});
++
++test("login inválido: palavra-passe errada, utilizador inexistente, inactivo → mesma resposta, sem sessão", async () => {
++  const s = await setup();
++  for (const input of [{ ...ok, password: "errada-errada-errada" }, { ...ok, email: "outro@exemplo.test" }, { ...ok, email: "" }, { ...ok, email: "x".repeat(300) + "@a" }]) {
++    assert.deepEqual(await login(input, s.deps), { ok: false, reason: "invalid" });
++  }
++  const inactive = await setup({ active: false });
++  assert.deepEqual(await login(ok, inactive.deps), { ok: false, reason: "invalid" });
++  assert.equal(s.sessions.size, 0);
++  assert.ok(s.attempts.every((a) => !a.success));
++});
++
++test("email normalizado (maiúsculas e espaços)", async () => {
++  const s = await setup();
++  assert.ok((await login({ ...ok, email: "  ADMIN@Exemplo.TEST " }, s.deps)).ok);
++});
++
++test("força bruta: depois de 5 falhas por email o login é bloqueado, mesmo com a palavra-passe certa", async () => {
++  const s = await setup();
++  for (let i = 0; i < LOGIN_LIMITS.email.max; i++) await login({ ...ok, password: "errada-errada-errada" }, s.deps);
++  const r = await login(ok, s.deps);
++  assert.deepEqual(r, { ok: false, reason: "rate_limited", retryAfterSeconds: 60 });
++  assert.equal(s.sessions.size, 0);
++  assert.ok(s.audits.some((a) => a.action === "LOGIN_THROTTLED"));
++});
++
++test("falha do armazenamento nunca autentica (unavailable)", async () => {
++  const s = await setup();
++  s.fail(true);
++  assert.deepEqual(await login(ok, s.deps), { ok: false, reason: "unavailable" });
++});
++
++test("palavra-passe com hash fraco é migrada no login", async () => {
++  const s = await setup();
++  s.user.passwordHash = await hashPassword("palavra-passe-correcta", { N: 512, r: 8, p: 1, keyLen: 32 });
++  const before = s.user.passwordHash;
++  assert.ok((await login(ok, s.deps)).ok);
++  assert.notEqual(s.user.passwordHash, before);
++  assert.match(s.user.passwordHash, /^scrypt\$1024\$/);
++});
++
++test("validateSession: válida, devolve CSRF; token inválido/desconhecido → null", async () => {
++  const s = await setup();
++  const r = await login(ok, s.deps);
++  assert.ok(r.ok);
++  if (!r.ok) return;
++  const v = await validateSession(r.token, s.deps);
++  assert.ok(v && v.user.role === "ADMIN" && v.csrfToken.length > 20);
++  for (const bad of [undefined, "", "abc", "A".repeat(43), 42]) assert.equal(await validateSession(bad, s.deps), null);
++});
++
++test("sessão expira por inactividade e por duração absoluta; o último acesso é renovado", async () => {
++  const s = await setup();
++  const r = await login(ok, s.deps);
++  assert.ok(r.ok);
++  if (!r.ok) return;
++  s.setNow(new Date(T0.getTime() + 5 * 60_000));
++  assert.ok(await validateSession(r.token, s.deps));
++  assert.equal([...s.sessions.values()][0]!.lastSeenAt.getTime(), T0.getTime() + 5 * 60_000);
++  s.setNow(new Date(T0.getTime() + 5 * 60_000 + SESSION_IDLE_SECONDS * 1000));
++  assert.equal(await validateSession(r.token, s.deps), null);
++  // activa dentro da inactividade mas além da duração absoluta
++  const s2 = await setup();
++  const r2 = await login(ok, s2.deps);
++  assert.ok(r2.ok);
++  if (!r2.ok) return;
++  for (let t = 3600; t <= SESSION_ABSOLUTE_SECONDS; t += 3600) {
++    s2.setNow(new Date(T0.getTime() + t * 1000));
++    const v = await validateSession(r2.token, s2.deps);
++    if (t < SESSION_ABSOLUTE_SECONDS) assert.ok(v, `t=${t}`); else assert.equal(v, null);
++  }
++});
++
++test("logout revoga a sessão e audita; utilizador desactivado perde a sessão; BD em falha ⇒ sem sessão", async () => {
++  const s = await setup();
++  const r = await login(ok, s.deps);
++  assert.ok(r.ok);
++  if (!r.ok) return;
++  s.user.active = false;
++  [...s.sessions.values()][0]!.user.active = false;
++  assert.equal(await validateSession(r.token, s.deps), null);
++  s.user.active = true;
++  [...s.sessions.values()][0]!.user.active = true;
++  assert.ok(await validateSession(r.token, s.deps));
++  s.fail(true);
++  assert.equal(await validateSession(r.token, s.deps), null);
++  s.fail(false);
++  await logout(r.token, s.deps);
++  assert.equal(await validateSession(r.token, s.deps), null);
++  assert.ok(s.audits.some((a) => a.action === "LOGOUT"));
++  await logout("lixo", s.deps); // não lança
++});
+diff --git a/apps/admin/src/lib/server/auth/service.ts b/apps/admin/src/lib/server/auth/service.ts
+new file mode 100644
+index 0000000..a033aa5
+--- /dev/null
++++ b/apps/admin/src/lib/server/auth/service.ts
+@@ -0,0 +1,117 @@
++/**
++ * Serviço de autenticação do painel (independente do Next; armazenamento injectado).
++ * Falhas de armazenamento/limitador ⇒ "unavailable" (nunca autentica). Logs/auditoria sem palavras-passe,
++ * tokens nem emails em claro (usa HMAC do email/IP).
++ */
++import { createHmac } from "node:crypto";
++import { needsRehash, hashPassword, verifyAgainstDummy, verifyPassword } from "./password.ts";
++import type { ScryptParams } from "./password.ts";
++import { SESSION_ABSOLUTE_SECONDS, csrfTokenFor, hashSessionToken, isPlausibleToken, newSessionToken, sessionExpiry } from "./session.ts";
++import type { Role } from "./permissions.ts";
++
++export interface AdminUser { id: string; email: string; name: string; role: Role; active: boolean }
++export interface UserRow extends AdminUser { passwordHash: string }
++export interface SessionRow { idHash: Buffer; createdAt: Date; lastSeenAt: Date; expiresAt: Date; revokedAt: Date | null; user: AdminUser }
++
++export interface AuditEntry { actorId: string | null; action: string; entity: string; entityId: string | null; metadata?: Record<string, string | number | boolean> }
++
++export interface AuthStore {
++  findUserByEmail(email: string): Promise<UserRow | null>;
++  createSession(idHash: Buffer, userId: string, expiresAt: Date): Promise<void>;
++  getSession(idHash: Buffer): Promise<SessionRow | null>;
++  touchSession(idHash: Buffer, now: Date): Promise<void>;
++  revokeSession(idHash: Buffer): Promise<void>;
++  updatePasswordHash(userId: string, hash: string): Promise<void>;
++  markLogin(userId: string, now: Date): Promise<void>;
++  recordAttempt(a: { emailHash: Buffer | null; ipHash: Buffer | null; success: boolean }): Promise<void>;
++  audit(e: AuditEntry): Promise<void>;
++  /** 0 = permitido; >0 = segundos a esperar. */
++  consume(scope: string, keyHash: Buffer, windowSeconds: number, max: number): Promise<number>;
++}
++
++export interface AuthDeps {
++  store: AuthStore;
++  secret: string; // AUTH_SECRET
++  now?: () => Date;
++  params?: ScryptParams;
++}
++
++export const LOGIN_LIMITS = { ip: { windowSeconds: 900, max: 20 }, email: { windowSeconds: 900, max: 5 } } as const;
++const TOUCH_AFTER_MS = 60_000;
++
++const hmac = (secret: string, v: string) => createHmac("sha256", secret).update(v).digest();
++export const normalizeEmail = (e: string) => e.normalize("NFKC").trim().toLowerCase();
++
++export type LoginResult =
++  | { ok: true; token: string; maxAgeSeconds: number; user: AdminUser }
++  | { ok: false; reason: "invalid" | "rate_limited" | "unavailable"; retryAfterSeconds?: number };
++
++export async function login(input: { email: string; password: string; ip: string }, deps: AuthDeps): Promise<LoginResult> {
++  const now = (deps.now ?? (() => new Date()))();
++  const email = normalizeEmail(input.email);
++  const emailOk = email.length > 0 && email.length <= 254 && email.includes("@");
++  const emailHash = hmac(deps.secret, `email:${email}`);
++  const ipHash = hmac(deps.secret, `ip:${input.ip}`);
++  const { store } = deps;
++
++  try {
++    for (const [scope, key, l] of [["login:ip", ipHash, LOGIN_LIMITS.ip], ["login:email", emailHash, LOGIN_LIMITS.email]] as const) {
++      const wait = await store.consume(scope, key, l.windowSeconds, l.max);
++      if (wait > 0) {
++        await store.audit({ actorId: null, action: "LOGIN_THROTTLED", entity: "session", entityId: null, metadata: { scope } });
++        return { ok: false, reason: "rate_limited", retryAfterSeconds: wait };
++      }
++    }
++
++    const user = emailOk ? await store.findUserByEmail(email) : null;
++    const good = user && user.active ? await verifyPassword(input.password, user.passwordHash) : await verifyAgainstDummy(input.password, deps.params);
++    if (!user || !user.active || !good) {
++      await store.recordAttempt({ emailHash, ipHash, success: false });
++      await store.audit({ actorId: null, action: "LOGIN_FAILURE", entity: "session", entityId: null });
++      return { ok: false, reason: "invalid" };
++    }
++
++    if (needsRehash(user.passwordHash, deps.params)) await store.updatePasswordHash(user.id, await hashPassword(input.password, deps.params));
++    const token = newSessionToken();
++    await store.createSession(hashSessionToken(token), user.id, new Date(now.getTime() + SESSION_ABSOLUTE_SECONDS * 1000));
++    await store.markLogin(user.id, now);
++    await store.recordAttempt({ emailHash, ipHash, success: true });
++    await store.audit({ actorId: user.id, action: "LOGIN_SUCCESS", entity: "session", entityId: null });
++    const { passwordHash: _omit, ...safe } = user;
++    void _omit;
++    return { ok: true, token, maxAgeSeconds: SESSION_ABSOLUTE_SECONDS, user: safe };
++  } catch {
++    return { ok: false, reason: "unavailable" };
++  }
++}
++
++export interface ValidSession { user: AdminUser; idHash: Buffer; csrfToken: string }
++
++export async function validateSession(token: unknown, deps: AuthDeps): Promise<ValidSession | null> {
++  if (!isPlausibleToken(token)) return null;
++  const now = (deps.now ?? (() => new Date()))();
++  try {
++    const idHash = hashSessionToken(token);
++    const s = await deps.store.getSession(idHash);
++    if (!s || s.revokedAt) return null;
++    if (s.expiresAt.getTime() <= now.getTime()) return null;
++    if (!sessionExpiry(s.createdAt, s.lastSeenAt, now).valid) return null;
++    if (!s.user.active) return null;
++    if (now.getTime() - s.lastSeenAt.getTime() > TOUCH_AFTER_MS) await deps.store.touchSession(idHash, now);
++    return { user: s.user, idHash, csrfToken: csrfTokenFor(idHash, deps.secret) };
++  } catch {
++    return null; // falha de armazenamento ⇒ sem sessão (fecha por omissão)
++  }
++}
++
++export async function logout(token: unknown, deps: AuthDeps): Promise<void> {
++  if (!isPlausibleToken(token)) return;
++  try {
++    const idHash = hashSessionToken(token);
++    const s = await deps.store.getSession(idHash);
++    await deps.store.revokeSession(idHash);
++    if (s) await deps.store.audit({ actorId: s.user.id, action: "LOGOUT", entity: "session", entityId: null });
++  } catch {
++    /* a revogação é tentada; o cookie é sempre limpo pelo chamador */
++  }
++}
+diff --git a/apps/admin/src/lib/server/context.ts b/apps/admin/src/lib/server/context.ts
+new file mode 100644
+index 0000000..ce5bce1
+--- /dev/null
++++ b/apps/admin/src/lib/server/context.ts
+@@ -0,0 +1,52 @@
++/**
++ * Cola Next.js da autenticação: cookies, cabeçalhos, redirecções. A decisão de acesso é SEMPRE tomada aqui
++ * (servidor), nunca só no middleware nem na interface. NÃO TESTADO num servidor Next real.
++ */
++import { createHmac } from "node:crypto";
++import { cache } from "react";
++import { cookies, headers } from "next/headers";
++import { redirect } from "next/navigation";
++import { loadPool } from "./db.ts";
++import { clientIpFrom } from "./ip.ts";
++import { createAuthStore } from "./pg-stores.ts";
++import { can } from "./auth/permissions.ts";
++import type { Capability } from "./auth/permissions.ts";
++import { validateSession } from "./auth/service.ts";
++import type { AuthDeps, ValidSession } from "./auth/service.ts";
++import { cookieName } from "./auth/session.ts";
++
++export const isSecure = () => process.env.NODE_ENV === "production";
++export const authSecret = () => process.env.AUTH_SECRET || undefined;
++
++export async function authDeps(): Promise<AuthDeps | null> {
++  const secret = authSecret();
++  if (!secret || secret.length < 32) return null; // sem segredo forte não há autenticação
++  return { store: createAuthStore(await loadPool()), secret };
++}
++
++/** Validada uma vez por pedido (layout + página partilham o resultado). */
++export const currentSession = cache(async (): Promise<ValidSession | null> => {
++  try {
++    const token = (await cookies()).get(cookieName(isSecure()))?.value;
++    if (!token) return null;
++    const deps = await authDeps();
++    return deps ? await validateSession(token, deps) : null;
++  } catch {
++    return null;
++  }
++});
++
++/** Exige sessão válida (e capacidade). Sem sessão → /login; sem permissão → /acesso-negado. */
++export async function requireSession(capability?: Capability): Promise<ValidSession> {
++  const s = await currentSession();
++  if (!s) redirect("/login");
++  if (capability && !can(s.user.role, capability)) redirect("/acesso-negado");
++  return s;
++}
++
++export async function requestIp(): Promise<string> {
++  const h = await headers();
++  return clientIpFrom((n) => h.get(n), process.env.TRUSTED_IP_HEADER);
++}
++
++export const hmacOf = (secret: string, v: string) => createHmac("sha256", secret).update(v).digest();
+diff --git a/apps/admin/src/lib/server/csp-report.ts b/apps/admin/src/lib/server/csp-report.ts
+new file mode 100644
+index 0000000..842fe87
+--- /dev/null
++++ b/apps/admin/src/lib/server/csp-report.ts
+@@ -0,0 +1,38 @@
++/** Resume um relatório CSP guardando só o necessário (directiva, tipo de origem bloqueada, caminho). Sem query strings. */
++export interface CspSummary { directive: string; blocked: string; path: string }
++
++const MAX_BYTES = 8 * 1024;
++export const CSP_MAX_BYTES = MAX_BYTES;
++
++function originOrKind(u: unknown): string {
++  if (typeof u !== "string" || u === "") return "unknown";
++  if (["inline", "eval", "data", "blob", "self"].includes(u)) return u;
++  try {
++    const x = new URL(u);
++    return x.protocol === "http:" || x.protocol === "https:" ? x.origin : x.protocol.replace(":", "");
++  } catch {
++    return "unknown";
++  }
++}
++
++function pathOf(u: unknown): string {
++  if (typeof u !== "string") return "unknown";
++  try {
++    return new URL(u).pathname.slice(0, 120);
++  } catch {
++    return "unknown";
++  }
++}
++
++export function summarizeCspReport(body: unknown): CspSummary[] {
++  const items = Array.isArray(body) ? body : [body];
++  const out: CspSummary[] = [];
++  for (const it of items.slice(0, 10)) {
++    if (typeof it !== "object" || it === null) continue;
++    const r = it as Record<string, unknown>;
++    const d = (typeof r.body === "object" && r.body !== null ? r.body : (r["csp-report"] ?? r)) as Record<string, unknown>;
++    const directive = String(d["effective-directive"] ?? d.effectiveDirective ?? d["violated-directive"] ?? "unknown").split(" ")[0]!.slice(0, 40);
++    out.push({ directive, blocked: originOrKind(d["blocked-uri"] ?? d.blockedURL), path: pathOf(d["document-uri"] ?? d.documentURL) });
++  }
++  return out;
++}
+diff --git a/apps/admin/src/lib/server/db.ts b/apps/admin/src/lib/server/db.ts
+new file mode 100644
+index 0000000..b74b859
+--- /dev/null
++++ b/apps/admin/src/lib/server/db.ts
+@@ -0,0 +1,25 @@
++/**
++ * Ligação à BD do painel (papel asvath_admin). Mesmo padrão do site: SQL parametrizado e driver `pg`
++ * carregado dinamicamente (PENDENTE: instalar a dependência com rede e passar a `import { Pool } from "pg"`).
++ */
++export interface SqlPool {
++  query(text: string, values?: readonly unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
++}
++
++let pool: SqlPool | undefined;
++
++export async function loadPool(): Promise<SqlPool> {
++  if (pool) return pool;
++  const url = process.env.DATABASE_URL;
++  if (!url) throw Object.assign(new Error("DATABASE_URL não definida"), { code: "NO_DATABASE_URL" });
++  const driver = "pg";
++  let mod: { Pool: new (cfg: Record<string, unknown>) => SqlPool };
++  try {
++    const m = await import(driver);
++    mod = m.default?.Pool ? m.default : m;
++  } catch {
++    throw Object.assign(new Error("driver 'pg' não instalado"), { code: "NO_DRIVER" });
++  }
++  pool = new mod.Pool({ connectionString: url, max: 3, connectionTimeoutMillis: 5000, statement_timeout: 8000 });
++  return pool;
++}
+diff --git a/apps/admin/src/lib/server/inbox/service.test.ts b/apps/admin/src/lib/server/inbox/service.test.ts
+new file mode 100644
+index 0000000..ae3f7a2
+--- /dev/null
++++ b/apps/admin/src/lib/server/inbox/service.test.ts
+@@ -0,0 +1,75 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { PAGE_SIZE, buildListQuery, changeStatus, escapeLike } from "./service.ts";
++import type { StatusStore } from "./service.ts";
++import { STATUS_BY_CATEGORY, isTransitionAllowed, isValidStatus, statusLabel } from "../../status-labels.ts";
++
++const SID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
++const actor = (role: "ADMIN" | "OPERATOR" | "READER") => ({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", role });
++
++function fakeStore(state: { category: "CONTACT_MESSAGE" | "QUOTE_REQUEST"; status: string } | null, fail = false) {
++  const calls: string[] = [];
++  const store: StatusStore = {
++    async getSubmissionState() { return state; },
++    async changeStatus(id, to, a) { if (fail) throw new Error("db"); calls.push(`change:${id}:${to}:${a}`); },
++    async audit(e) { calls.push(`audit:${e.action}:${e.metadata.from}->${e.metadata.to}`); },
++  };
++  return { store, calls };
++}
++
++test("listagem sem filtros: consulta constante, paginação em parâmetros", () => {
++  const q = buildListQuery({});
++  assert.ok(!q.text.includes("WHERE"));
++  assert.deepEqual(q.values, [PAGE_SIZE, 0]);
++  assert.deepEqual(q.countValues, []);
++});
++
++test("filtros e pesquisa: valores só em parâmetros; wildcard escapado; injecção inócua", () => {
++  const evil = "x'; DROP TABLE app.submissions;--%_\\";
++  const q = buildListQuery({ category: "QUOTE_REQUEST", status: "APPROVED", q: evil, page: 3 });
++  assert.ok(!q.text.includes("DROP") && !q.text.includes("APPROVED") && !q.text.includes("QUOTE_REQUEST"));
++  assert.equal(q.values[0], "QUOTE_REQUEST");
++  assert.equal(q.values[1], "APPROVED");
++  assert.equal(q.values[2], `%${escapeLike(evil)}%`);
++  assert.equal(q.values[2], "%x'; DROP TABLE app.submissions;--\\%\\_\\\\%");
++  assert.deepEqual(q.values.slice(3), [PAGE_SIZE, 2 * PAGE_SIZE]);
++  assert.equal(q.countValues.length, 3);
++});
++
++test("estado só filtra se for válido para a categoria; categoria desconhecida é ignorada; página limitada", () => {
++  assert.deepEqual(buildListQuery({ category: "CONTACT_MESSAGE", status: "APPROVED" }).values, ["CONTACT_MESSAGE", PAGE_SIZE, 0]); // estado inválido ignorado, categoria aplica-se
++  assert.deepEqual(buildListQuery({ status: "NEW" }).values, [PAGE_SIZE, 0]);
++  assert.deepEqual(buildListQuery({ category: "OUTRA" as never }).values, [PAGE_SIZE, 0]);
++  assert.equal(buildListQuery({ page: -5 }).values.at(-1), 0);
++  assert.equal(buildListQuery({ page: Number.NaN }).values.at(-1), 0);
++  assert.equal(buildListQuery({ page: 1e9 }).values.at(-1), 9999 * PAGE_SIZE);
++});
++
++test("estados provisórios coincidem com o CHECK da migração 0003", async () => {
++  const { readFile } = await import("node:fs/promises");
++  const sql = await readFile(new URL("../../../../../../db/migrations/0003_submissoes.sql", import.meta.url), "utf8");
++  for (const cat of ["CONTACT_MESSAGE", "QUOTE_REQUEST"] as const) for (const s of STATUS_BY_CATEGORY[cat]) assert.ok(sql.includes(`'${s.code}'`), s.code);
++  assert.equal(statusLabel("QUOTE_REQUEST", "QUOTE_SENT"), "Orçamento enviado");
++  assert.equal(isValidStatus("CONTACT_MESSAGE", "APPROVED"), false);
++  assert.equal(isTransitionAllowed("CONTACT_MESSAGE", "NEW", "NEW"), false);
++});
++
++test("mudança de estado: OPERATOR/ADMIN sim; READER não; grava e audita", async () => {
++  const f = fakeStore({ category: "CONTACT_MESSAGE", status: "NEW" });
++  assert.deepEqual(await changeStatus({ actor: actor("OPERATOR"), submissionId: SID, to: "ANSWERED" }, f.store), { ok: true });
++  assert.deepEqual(f.calls, [`change:${SID}:ANSWERED:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, "audit:SUBMISSION_STATUS_CHANGED:NEW->ANSWERED"]);
++  const f2 = fakeStore({ category: "CONTACT_MESSAGE", status: "NEW" });
++  assert.deepEqual(await changeStatus({ actor: actor("READER"), submissionId: SID, to: "ANSWERED" }, f2.store), { ok: false, reason: "forbidden" });
++  assert.equal(f2.calls.length, 0);
++});
++
++test("mudança de estado: id inválido, inexistente, estado de outra categoria, igual, e falha de BD", async () => {
++  const st = { category: "CONTACT_MESSAGE", status: "NEW" } as const;
++  assert.deepEqual(await changeStatus({ actor: actor("ADMIN"), submissionId: "x' OR 1=1", to: "ANSWERED" }, fakeStore(st).store), { ok: false, reason: "invalid_id" });
++  assert.deepEqual(await changeStatus({ actor: actor("ADMIN"), submissionId: SID, to: "ANSWERED" }, fakeStore(null).store), { ok: false, reason: "not_found" });
++  assert.deepEqual(await changeStatus({ actor: actor("ADMIN"), submissionId: SID, to: "APPROVED" }, fakeStore(st).store), { ok: false, reason: "invalid_status" });
++  assert.deepEqual(await changeStatus({ actor: actor("ADMIN"), submissionId: SID, to: "NEW" }, fakeStore(st).store), { ok: false, reason: "invalid_status" });
++  const f = fakeStore(st, true);
++  assert.deepEqual(await changeStatus({ actor: actor("ADMIN"), submissionId: SID, to: "ANSWERED" }, f.store), { ok: false, reason: "unavailable" });
++  assert.ok(!f.calls.some((c) => c.startsWith("audit")), "não audita uma mudança que falhou");
++});
+diff --git a/apps/admin/src/lib/server/inbox/service.ts b/apps/admin/src/lib/server/inbox/service.ts
+new file mode 100644
+index 0000000..47eb352
+--- /dev/null
++++ b/apps/admin/src/lib/server/inbox/service.ts
+@@ -0,0 +1,68 @@
++/**
++ * Regras do painel: listagem/pesquisa/filtros (construção de SQL parametrizado), detalhe e mudança de estado.
++ * Armazenamento injectado; sem Next. Os estados são PROVISÓRIOS (P16).
++ */
++import { can } from "../auth/permissions.ts";
++import type { Role } from "../auth/permissions.ts";
++import type { Category } from "../../model";
++import { isTransitionAllowed, isValidStatus } from "../../status-labels.ts";
++
++export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++export const PAGE_SIZE = 25;
++
++export interface ListFilters { category?: Category; status?: string; q?: string; page?: number }
++
++export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
++
++/** Constrói a consulta de listagem. Todos os valores vão em parâmetros; filtros desconhecidos são ignorados. */
++export function buildListQuery(f: ListFilters): { text: string; countText: string; values: unknown[]; countValues: unknown[] } {
++  const where: string[] = [];
++  const values: unknown[] = [];
++  const add = (v: unknown) => (values.push(v), `$${values.length}`);
++
++  if (f.category === "CONTACT_MESSAGE" || f.category === "QUOTE_REQUEST") where.push(`s.category = ${add(f.category)}`);
++  if (f.status && f.category && isValidStatus(f.category, f.status)) where.push(`s.status = ${add(f.status)}`);
++  const q = (f.q ?? "").normalize("NFC").trim().slice(0, 100);
++  if (q) {
++    const p = add(`%${escapeLike(q)}%`);
++    where.push(`(s.name ILIKE ${p} ESCAPE '\\' OR s.email ILIKE ${p} ESCAPE '\\' OR s.phone ILIKE ${p} ESCAPE '\\' OR s.id::text ILIKE ${p} ESCAPE '\\')`);
++  }
++  const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
++  const countValues = [...values];
++  const page = Math.max(1, Math.min(10_000, Math.trunc(f.page ?? 1) || 1));
++  const limit = add(PAGE_SIZE);
++  const offset = add((page - 1) * PAGE_SIZE);
++  return {
++    text: `SELECT s.id, s.category, s.status, s.name, s.service_interest, s.quote_service_type, s.created_at FROM app.submissions s ${w} ORDER BY s.created_at DESC, s.id LIMIT ${limit} OFFSET ${offset}`,
++    countText: `SELECT count(*)::int AS total FROM app.submissions s ${w}`,
++    values,
++    countValues,
++  };
++}
++
++export interface StatusStore {
++  getSubmissionState(id: string): Promise<{ category: Category; status: string } | null>;
++  /** Função SQL app.change_submission_status (UPDATE + histórico atómicos). */
++  changeStatus(id: string, to: string, actorId: string): Promise<void>;
++  audit(e: { actorId: string; action: string; entity: string; entityId: string; metadata: Record<string, string> }): Promise<void>;
++}
++
++export type ChangeResult = { ok: true } | { ok: false; reason: "forbidden" | "invalid_id" | "not_found" | "invalid_status" | "unavailable" };
++
++export async function changeStatus(
++  input: { actor: { id: string; role: Role }; submissionId: string; to: string },
++  store: StatusStore,
++): Promise<ChangeResult> {
++  if (!can(input.actor.role, "submissions.change_status")) return { ok: false, reason: "forbidden" };
++  if (!UUID_RE.test(input.submissionId)) return { ok: false, reason: "invalid_id" };
++  try {
++    const cur = await store.getSubmissionState(input.submissionId);
++    if (!cur) return { ok: false, reason: "not_found" };
++    if (!isTransitionAllowed(cur.category, cur.status, input.to)) return { ok: false, reason: "invalid_status" };
++    await store.changeStatus(input.submissionId, input.to, input.actor.id);
++    await store.audit({ actorId: input.actor.id, action: "SUBMISSION_STATUS_CHANGED", entity: "submission", entityId: input.submissionId, metadata: { from: cur.status, to: input.to } });
++    return { ok: true };
++  } catch {
++    return { ok: false, reason: "unavailable" };
++  }
++}
+diff --git a/apps/admin/src/lib/server/ip.ts b/apps/admin/src/lib/server/ip.ts
+new file mode 100644
+index 0000000..4d7fa25
+--- /dev/null
++++ b/apps/admin/src/lib/server/ip.ts
+@@ -0,0 +1,13 @@
++/**
++ * Origem do pedido para efeitos de limite de utilização.
++ * ATENÇÃO (decisão D-02, alojamento): só se pode confiar num cabeçalho de IP se o alojamento o definir
++ * e o cliente não o puder forjar. Configurável por TRUSTED_IP_HEADER; sem cabeçalho ⇒ "unknown"
++ * (todos partilham um balde, o que limita mais, nunca menos).
++ */
++export function clientIpFrom(header: (name: string) => string | null, trustedHeader: string | undefined): string {
++  const name = (trustedHeader ?? "x-forwarded-for").toLowerCase();
++  const raw = header(name);
++  if (!raw) return "unknown";
++  const first = (name === "x-forwarded-for" ? raw.split(",")[0] : raw)?.trim() ?? "";
++  return first.length > 0 && first.length <= 64 ? first : "unknown";
++}
+diff --git a/apps/admin/src/lib/server/pg-stores.ts b/apps/admin/src/lib/server/pg-stores.ts
+new file mode 100644
+index 0000000..f66e14c
+--- /dev/null
++++ b/apps/admin/src/lib/server/pg-stores.ts
+@@ -0,0 +1,128 @@
++/** Implementações PostgreSQL dos armazenamentos do painel. Só consultas parametrizadas. NÃO TESTADO contra BD. */
++import type { SqlPool } from "./db.ts";
++import type { AdminUser, AuditEntry, AuthStore, SessionRow, UserRow } from "./auth/service.ts";
++import { isRole } from "./auth/permissions.ts";
++import type { StatusStore } from "./inbox/service.ts";
++import type { Category } from "../model";
++
++const str = (v: unknown): string => (typeof v === "string" ? v : "");
++
++function toUser(r: Record<string, unknown>): AdminUser | null {
++  if (typeof r.id !== "string" || !isRole(r.role)) return null;
++  return { id: r.id, email: str(r.email), name: str(r.name), role: r.role, active: r.active === true };
++}
++
++export function createAuthStore(pool: SqlPool): AuthStore {
++  return {
++    async findUserByEmail(email) {
++      const { rows } = await pool.query("SELECT id, email, name, role, active, password_hash FROM app.admin_users WHERE email = $1", [email]);
++      const r = rows[0];
++      const u = r ? toUser(r) : null;
++      return r && u ? ({ ...u, passwordHash: str(r.password_hash) } satisfies UserRow) : null;
++    },
++    async createSession(idHash, userId, expiresAt) {
++      await pool.query("INSERT INTO app.sessions (id, user_id, expires_at) VALUES ($1,$2,$3)", [idHash, userId, expiresAt]);
++    },
++    async getSession(idHash) {
++      const { rows } = await pool.query(
++        `SELECT s.id AS session_id, s.created_at, s.last_seen_at, s.expires_at, s.revoked_at,
++                u.id, u.email, u.name, u.role, u.active
++           FROM app.sessions s JOIN app.admin_users u ON u.id = s.user_id WHERE s.id = $1`,
++        [idHash],
++      );
++      const r = rows[0];
++      const user = r ? toUser(r) : null;
++      if (!r || !user || !(r.created_at instanceof Date) || !(r.last_seen_at instanceof Date) || !(r.expires_at instanceof Date)) return null;
++      return { idHash, createdAt: r.created_at, lastSeenAt: r.last_seen_at, expiresAt: r.expires_at, revokedAt: r.revoked_at instanceof Date ? r.revoked_at : null, user } satisfies SessionRow;
++    },
++    async touchSession(idHash, now) { await pool.query("UPDATE app.sessions SET last_seen_at = $2 WHERE id = $1 AND revoked_at IS NULL", [idHash, now]); },
++    async revokeSession(idHash) { await pool.query("UPDATE app.sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL", [idHash]); },
++    async updatePasswordHash(userId, hash) { await pool.query("UPDATE app.admin_users SET password_hash = $2, updated_at = now() WHERE id = $1", [userId, hash]); },
++    async markLogin(userId, now) { await pool.query("UPDATE app.admin_users SET last_login_at = $2 WHERE id = $1", [userId, now]); },
++    async recordAttempt(a) { await pool.query("INSERT INTO app.login_attempts (email_hash, ip_hash, success) VALUES ($1,$2,$3)", [a.emailHash, a.ipHash, a.success]); },
++    async audit(e: AuditEntry) { await insertAudit(pool, e); },
++    async consume(scope, keyHash, windowSeconds, max) {
++      const { rows } = await pool.query("SELECT app.consume_rate_limit($1,$2,$3,$4) AS wait", [scope, keyHash, windowSeconds, max]);
++      const w = rows[0]?.wait;
++      if (typeof w !== "number") throw new Error("limitador sem resposta");
++      return w;
++    },
++  };
++}
++
++export async function insertAudit(pool: SqlPool, e: AuditEntry): Promise<void> {
++  await pool.query("INSERT INTO app.audit_log (actor_id, action, entity, entity_id, metadata) VALUES ($1,$2,$3,$4,$5::jsonb)", [
++    e.actorId, e.action, e.entity, e.entityId, JSON.stringify(e.metadata ?? {}),
++  ]);
++}
++
++export function createStatusStore(pool: SqlPool): StatusStore {
++  return {
++    async getSubmissionState(id) {
++      const { rows } = await pool.query("SELECT category, status FROM app.submissions WHERE id = $1", [id]);
++      const r = rows[0];
++      if (!r || (r.category !== "CONTACT_MESSAGE" && r.category !== "QUOTE_REQUEST")) return null;
++      return { category: r.category as Category, status: str(r.status) };
++    },
++    async changeStatus(id, to, actorId) { await pool.query("SELECT app.change_submission_status($1,$2,$3)", [id, to, actorId]); },
++    async audit(e) { await insertAudit(pool, e); },
++  };
++}
++
++// ---- Leituras do painel -------------------------------------------------------------------------------
++
++export interface ListRow { id: string; category: Category; status: string; name: string; serviceInterest: string | null; quoteServiceType: string | null; createdAt: Date }
++
++export function mapListRow(r: Record<string, unknown>): ListRow | null {
++  if (typeof r.id !== "string" || (r.category !== "CONTACT_MESSAGE" && r.category !== "QUOTE_REQUEST") || !(r.created_at instanceof Date)) return null;
++  return { id: r.id, category: r.category, status: str(r.status), name: str(r.name), serviceInterest: typeof r.service_interest === "string" ? r.service_interest : null, quoteServiceType: typeof r.quote_service_type === "string" ? r.quote_service_type : null, createdAt: r.created_at };
++}
++
++export const OPEN_QUOTE_STATUSES = ["RECEIVED", "IN_REVIEW", "AWAITING_CLIENT", "QUOTE_SENT"] as const; // «em aberto»: PROVISÓRIO (P16)
++
++export async function loadDashboard(pool: SqlPool) {
++  const a = await pool.query(
++    `SELECT count(*) FILTER (WHERE category = 'CONTACT_MESSAGE' AND status = 'NEW')::int AS new_messages,
++            count(*) FILTER (WHERE category = 'QUOTE_REQUEST' AND status = ANY($1::text[]))::int AS open_quotes
++       FROM app.submissions`,
++    [OPEN_QUOTE_STATUSES],
++  );
++  const b = await pool.query("SELECT count(*)::int AS failed FROM app.notifications WHERE status = 'FAILED'");
++  const c = await pool.query("SELECT id, category, status, name, service_interest, quote_service_type, created_at FROM app.submissions ORDER BY created_at DESC, id LIMIT 5");
++  const n = (v: unknown) => (typeof v === "number" ? v : 0);
++  return {
++    newMessages: n(a.rows[0]?.new_messages),
++    openQuotes: n(a.rows[0]?.open_quotes),
++    failedNotifications: n(b.rows[0]?.failed),
++    recent: c.rows.map(mapListRow).filter((x): x is ListRow => x !== null),
++  };
++}
++
++export interface DetailData {
++  id: string; category: Category; status: string; name: string; phone: string | null; email: string | null; message: string | null;
++  serviceInterest: string | null; quoteServiceType: string | null; quoteMeasures: string | null; quoteQuantity: number | null; quoteDeadline: string | null; createdAt: Date;
++  history: Array<{ from: string | null; to: string; at: Date; actor: string | null }>;
++  notification: { status: string; attempts: number; sentAt: Date | null } | null;
++}
++
++export async function loadDetail(pool: SqlPool, id: string): Promise<DetailData | null> {
++  const { rows } = await pool.query("SELECT * FROM app.submissions WHERE id = $1", [id]);
++  const r = rows[0];
++  const base = r ? mapListRow(r) : null;
++  if (!r || !base) return null;
++  const h = await pool.query(
++    `SELECT h.from_status, h.to_status, h.at, u.name AS actor_name FROM app.submission_status_history h
++       LEFT JOIN app.admin_users u ON u.id = h.actor_id WHERE h.submission_id = $1 ORDER BY h.at DESC, h.id DESC`,
++    [id],
++  );
++  const nt = await pool.query("SELECT status, attempts, sent_at FROM app.notifications WHERE submission_id = $1 ORDER BY id LIMIT 1", [id]);
++  const o = (v: unknown) => (typeof v === "string" ? v : null);
++  const nr = nt.rows[0];
++  return {
++    id: base.id, category: base.category, status: base.status, name: base.name, createdAt: base.createdAt,
++    phone: o(r.phone), email: o(r.email), message: o(r.message), serviceInterest: base.serviceInterest, quoteServiceType: base.quoteServiceType,
++    quoteMeasures: o(r.quote_measures), quoteQuantity: typeof r.quote_quantity === "number" ? r.quote_quantity : null, quoteDeadline: o(r.quote_deadline),
++    history: h.rows.filter((x) => x.at instanceof Date).map((x) => ({ from: o(x.from_status), to: str(x.to_status), at: x.at as Date, actor: o(x.actor_name) })),
++    notification: nr ? { status: str(nr.status), attempts: typeof nr.attempts === "number" ? nr.attempts : 0, sentAt: nr.sent_at instanceof Date ? nr.sent_at : null } : null,
++  };
++}
+diff --git a/apps/admin/src/lib/service-labels.ts b/apps/admin/src/lib/service-labels.ts
+new file mode 100644
+index 0000000..e46b5e6
+--- /dev/null
++++ b/apps/admin/src/lib/service-labels.ts
+@@ -0,0 +1,10 @@
++/** Rótulos de apresentação dos códigos de serviço (iguais aos do formulário público). */
++const INTEREST: Record<string, string> = { GRAFICA: "Gráfica", VINIL: "Aplicação de vinil", OTHER: "Outro assunto" };
++const QUOTE: Record<string, string> = {
++  LONA: "Lona", VINIL: "Vinil", VINIL_FOSCO: "Vinil fosco", VINIL_PERFURADO: "Vinil perfurado",
++  APLICACAO_VINIL: "Aplicação de vinil (viaturas, vitrines, fachadas)", OTHER: "Outro",
++};
++export const interestLabel = (c: string | null) => (c ? INTEREST[c] ?? c : null);
++export const quoteServiceLabel = (c: string | null) => (c ? QUOTE[c] ?? c : null);
++export const formatDateTime = (d: Date) =>
++  new Intl.DateTimeFormat("pt-PT", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Luanda" }).format(d);
+diff --git a/apps/admin/src/lib/status-labels.ts b/apps/admin/src/lib/status-labels.ts
+new file mode 100644
+index 0000000..b2cd958
+--- /dev/null
++++ b/apps/admin/src/lib/status-labels.ts
+@@ -0,0 +1,41 @@
++/**
++ * Estados de submissão PROVISÓRIOS (decisão P16 por tomar). Códigos = valores aceites pelo CHECK da BD
++ * (db/migrations/0003); rótulos = os propostos em `model.ts`. Não são estados comerciais definitivos.
++ */
++import type { Category } from "./model";
++
++export const STATUS_BY_CATEGORY: Record<Category, ReadonlyArray<{ code: string; label: string }>> = {
++  CONTACT_MESSAGE: [
++    { code: "NEW", label: "Nova" },
++    { code: "IN_REVIEW", label: "Em análise" },
++    { code: "ANSWERED", label: "Respondida" },
++    { code: "ARCHIVED", label: "Arquivada" },
++    { code: "SPAM", label: "Spam" },
++  ],
++  QUOTE_REQUEST: [
++    { code: "RECEIVED", label: "Recebido" },
++    { code: "IN_REVIEW", label: "Em análise" },
++    { code: "AWAITING_CLIENT", label: "A aguardar informação do cliente" },
++    { code: "QUOTE_SENT", label: "Orçamento enviado" },
++    { code: "APPROVED", label: "Aprovado" },
++    { code: "REJECTED", label: "Recusado" },
++    { code: "COMPLETED", label: "Concluído" },
++    { code: "CANCELLED", label: "Cancelado" },
++  ],
++};
++
++export function statusLabel(category: Category, code: string): string {
++  return STATUS_BY_CATEGORY[category].find((s) => s.code === code)?.label ?? code;
++}
++
++export function isValidStatus(category: Category, code: string): boolean {
++  return STATUS_BY_CATEGORY[category].some((s) => s.code === code);
++}
++
++/**
++ * Transições PROVISÓRIAS: como a matriz não foi aprovada (P16), qualquer estado válido da MESMA categoria
++ * é permitido (excepto o actual). Quando o proprietário aprovar a matriz, substitui-se esta função.
++ */
++export function isTransitionAllowed(category: Category, from: string, to: string): boolean {
++  return from !== to && isValidStatus(category, from) && isValidStatus(category, to);
++}
+-- 
+2.43.0
+

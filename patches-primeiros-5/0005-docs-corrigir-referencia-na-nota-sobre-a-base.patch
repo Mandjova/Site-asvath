@@ -1,0 +1,25 @@
+From 57e114633a3f8aed504c12d512dc4a4ace7810ed Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 12:54:25 +0000
+Subject: [PATCH 05/11] docs: corrigir referencia na nota sobre a base
+
+---
+ docs/FASE-3-PROGRESSO.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/docs/FASE-3-PROGRESSO.md b/docs/FASE-3-PROGRESSO.md
+index 57ac660..7532986 100644
+--- a/docs/FASE-3-PROGRESSO.md
++++ b/docs/FASE-3-PROGRESSO.md
+@@ -4,7 +4,7 @@ Base: `ASVATH-SITE-fase2-auditoria-final.zip` (indicada pelo proprietário). Pon
+ Legenda: **IT** implementado e testado · **INT** implementado, não testado integralmente · **EXT** pendente de configuração externa · **DEC** pendente de decisão · **NI** não implementado.
+ 
+ ## Aviso sobre a base
+-O ZIP oficial não inclui `.git`. O commit/tag foram criados **a partir desse ZIP** (histórico novo: não contém o commit da Fase 1 nem o remoto GitHub). É preciso reconciliar com o repositório do proprietário (ver `docs/FASE-3-ENTREGA-PARCIAL.md` ou o relatório da sessão). A auditoria da Fase 2 listava correcções (F-03, F-04/F-05) que **não estão neste ZIP**; se o proprietário as aplicou, vêm noutro commit — a Fase 3 não toca nos ficheiros envolvidos (`loading.tsx`, `Reveal`).
++O ZIP oficial não inclui `.git`. O commit/tag foram criados **a partir desse ZIP** (histórico novo: não contém o commit da Fase 1 nem o remoto GitHub). É preciso reconciliar com o repositório do proprietário (opções no relatório da sessão: aplicar os patches `fase-3-patches` sobre o repositório do proprietário, ou adoptar este repositório). A auditoria da Fase 2 listava correcções (F-03, F-04/F-05) que **não estão neste ZIP**; se o proprietário as aplicou, vêm noutro commit — a Fase 3 não toca nos ficheiros envolvidos (`loading.tsx`, `Reveal`).
+ 
+ ## Limitações do ambiente desta sessão
+ Node 22 (projecto exige ≥ 24.12), **sem pnpm, sem `node_modules`, sem rede e sem PostgreSQL**. Por isso **não foram executados**: `pnpm install --frozen-lockfile`, `tsc`, ESLint, `next build`, testes contra PostgreSQL, testes de browser/e2e e regressão visual.
+-- 
+2.43.0
+

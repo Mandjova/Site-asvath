@@ -1,0 +1,504 @@
+From c3381e02924941b12ec123fe250798639fd06a57 Mon Sep 17 00:00:00 2001
+From: Agente 2 - Fase 3 <agente2-fase3@asvath.invalid>
+Date: Tue, 8 Dec 2026 12:54:18 +0000
+Subject: [PATCH 01/11] feat(db): migracoes 0001-0007, papeis e executor
+ (revistas, nao executadas)
+
+---
+ .env.example                                  |   3 +
+ apps/admin/.env.example                       |   6 +
+ apps/web/.env.example                         |  11 ++
+ .../0001_schema_e_privilegios_base.sql        |  16 +++
+ .../0002_utilizadores_sessoes_auth.sql        |  28 ++++
+ db/migrations/0003_submissoes.sql             |  57 ++++++++
+ db/migrations/0004_outbox_notificacoes.sql    |  17 +++
+ db/migrations/0005_auditoria_e_limites.sql    |  46 ++++++
+ db/migrations/0006_funcoes_privilegiadas.sql  | 136 ++++++++++++++++++
+ db/migrations/0007_grants_por_papel.sql       |  20 +++
+ db/roles.local.sql                            |  11 ++
+ scripts/db/migrate.mjs                        |  42 ++++++
+ 12 files changed, 393 insertions(+)
+ create mode 100644 db/migrations/0001_schema_e_privilegios_base.sql
+ create mode 100644 db/migrations/0002_utilizadores_sessoes_auth.sql
+ create mode 100644 db/migrations/0003_submissoes.sql
+ create mode 100644 db/migrations/0004_outbox_notificacoes.sql
+ create mode 100644 db/migrations/0005_auditoria_e_limites.sql
+ create mode 100644 db/migrations/0006_funcoes_privilegiadas.sql
+ create mode 100644 db/migrations/0007_grants_por_papel.sql
+ create mode 100644 db/roles.local.sql
+ create mode 100644 scripts/db/migrate.mjs
+
+diff --git a/.env.example b/.env.example
+index f102a83..260b381 100644
+--- a/.env.example
++++ b/.env.example
+@@ -3,3 +3,6 @@
+ POSTGRES_USER=asvath
+ POSTGRES_PASSWORD=change-me-local-only
+ POSTGRES_DB=asvath_dev
++
++# Migrações (apenas CI/deploy; nunca nas aplicações): ligação directa com o papel asvath_migrator.
++# MIGRATION_DATABASE_URL=
+diff --git a/apps/admin/.env.example b/apps/admin/.env.example
+index 2533bca..c5920cd 100644
+--- a/apps/admin/.env.example
++++ b/apps/admin/.env.example
+@@ -12,3 +12,9 @@ EMAIL_PROVIDER=
+ EMAIL_API_KEY=
+ EMAIL_FROM=
+ EMAIL_NOTIFY_TO=
++
++# ---- Fase 3 ----------------------------------------------------------------------------------------
++# DATABASE_URL: papel asvath_admin. Migrações usam MIGRATION_DATABASE_URL (asvath_migrator, ligação directa)
++# e NUNCA devem estar configuradas nas aplicações em execução.
++# AUTH_SECRET (acima): segredo para HMAC do CSRF; 32+ bytes aleatórios.
++# Cookies Secure/__Host- são activados quando NODE_ENV=production (HTTPS obrigatório).
+diff --git a/apps/web/.env.example b/apps/web/.env.example
+index 360c331..77fdeff 100644
+--- a/apps/web/.env.example
++++ b/apps/web/.env.example
+@@ -19,3 +19,14 @@ GOOGLE_MAPS_API_KEY=
+ 
+ # URL pública do painel, usada na ligação segura das notificações.
+ ADMIN_BASE_URL=http://localhost:3001
++
++# ---- Fase 3 (formulário → base de dados) ----------------------------------------------------------
++# Endpoint mesma origem do formulário. Definir para ACTIVAR o envio real; vazio = «ainda não está activo».
++NEXT_PUBLIC_SUBMISSIONS_ENDPOINT=/api/submissions
++# Papel asvath_web (só EXECUTE nas funções app.*). Ligação com pooling, se o alojamento/Neon o recomendar.
++# DATABASE_URL já listado acima.
++# Origens autorizadas a submeter (separadas por vírgulas), ex.: https://www.exemplo.ao  — vazio = mesma origem pelo Host.
++SITE_ALLOWED_ORIGINS=
++# Cabeçalho com o IP real do cliente definido pelo ALOJAMENTO (decisão D-02). Vazio = x-forwarded-for.
++TRUSTED_IP_HEADER=
++# ANTISPAM_SECRET (acima) é OBRIGATÓRIO: sem ele o endpoint responde 503. Gerar com 32+ bytes aleatórios.
+diff --git a/db/migrations/0001_schema_e_privilegios_base.sql b/db/migrations/0001_schema_e_privilegios_base.sql
+new file mode 100644
+index 0000000..030e133
+--- /dev/null
++++ b/db/migrations/0001_schema_e_privilegios_base.sql
+@@ -0,0 +1,16 @@
++-- Migração 0001_schema_e_privilegios_base
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++
++CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION asvath_migrator;
++
++-- Fechar o schema public e o que vier por omissão.
++REVOKE ALL ON SCHEMA public FROM PUBLIC;
++REVOKE ALL ON SCHEMA app    FROM PUBLIC;
++
++GRANT USAGE ON SCHEMA app TO asvath_definer, asvath_web, asvath_admin, asvath_worker;
++
++-- Novos objectos criados pelo migrator NÃO herdam permissões automáticas.
++ALTER DEFAULT PRIVILEGES FOR ROLE asvath_migrator IN SCHEMA app REVOKE ALL ON TABLES    FROM PUBLIC;
++ALTER DEFAULT PRIVILEGES FOR ROLE asvath_migrator IN SCHEMA app REVOKE ALL ON SEQUENCES FROM PUBLIC;
++ALTER DEFAULT PRIVILEGES FOR ROLE asvath_migrator IN SCHEMA app REVOKE ALL ON FUNCTIONS FROM PUBLIC;
++-- (por defeito o PostgreSQL dá EXECUTE a PUBLIC em funções novas: o REVOKE acima corrige isso.)
+diff --git a/db/migrations/0002_utilizadores_sessoes_auth.sql b/db/migrations/0002_utilizadores_sessoes_auth.sql
+new file mode 100644
+index 0000000..5153c21
+--- /dev/null
++++ b/db/migrations/0002_utilizadores_sessoes_auth.sql
+@@ -0,0 +1,28 @@
++-- Migração 0002_utilizadores_sessoes_auth
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++
++CREATE TABLE app.admin_users (
++  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
++  email         text NOT NULL,
++  name          text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
++  role          text NOT NULL CHECK (role IN ('ADMIN','OPERATOR','READER')),
++  active        boolean NOT NULL DEFAULT true,
++  password_hash text NOT NULL,                     -- hash adaptativo (Argon2id preferido); nunca a palavra-passe
++  created_at    timestamptz NOT NULL DEFAULT now(),
++  updated_at    timestamptz NOT NULL DEFAULT now(),
++  last_login_at timestamptz,
++  CONSTRAINT admin_users_email_norm CHECK (email = lower(btrim(email)) AND char_length(email) <= 254)
++);
++CREATE UNIQUE INDEX admin_users_email_uq ON app.admin_users (email);
++
++CREATE TABLE app.sessions (
++  id           bytea PRIMARY KEY,                  -- HASH (SHA-256) do token; o token só existe no cookie
++  user_id      uuid NOT NULL REFERENCES app.admin_users(id) ON DELETE CASCADE,
++  created_at   timestamptz NOT NULL DEFAULT now(),
++  last_seen_at timestamptz NOT NULL DEFAULT now(),
++  expires_at   timestamptz NOT NULL,
++  revoked_at   timestamptz,
++  CHECK (octet_length(id) = 32)
++);
++CREATE INDEX sessions_user_idx    ON app.sessions (user_id);
++CREATE INDEX sessions_expires_idx ON app.sessions (expires_at);
+diff --git a/db/migrations/0003_submissoes.sql b/db/migrations/0003_submissoes.sql
+new file mode 100644
+index 0000000..b000d33
+--- /dev/null
++++ b/db/migrations/0003_submissoes.sql
+@@ -0,0 +1,57 @@
++-- Migração 0003_submissoes
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++
++-- Tabela única + CHECKs (PROPOSTA; alternativa: detalhes 1:1). Limites = LIMITS de contract.ts.
++-- Estados abaixo vêm de apps/admin/src/lib/model.ts e são PROPOSTAS (P16): ajustar após decisão.
++CREATE TABLE app.submissions (
++  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
++  client_submission_id text NOT NULL,
++  category             text NOT NULL CHECK (category IN ('CONTACT_MESSAGE','QUOTE_REQUEST')),
++  status               text NOT NULL,
++  name                 text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
++  phone                text CHECK (phone IS NULL OR char_length(phone) <= 30),
++  email                text CHECK (email IS NULL OR char_length(email) <= 254),
++  message              text CHECK (message IS NULL OR char_length(message) <= 2000),
++  service_interest     text,            -- só CONTACT_MESSAGE
++  quote_service_type   text,            -- só QUOTE_REQUEST
++  quote_measures       text CHECK (quote_measures IS NULL OR char_length(quote_measures) <= 120),
++  quote_quantity       integer CHECK (quote_quantity IS NULL OR quote_quantity BETWEEN 1 AND 100000),
++  quote_deadline       text CHECK (quote_deadline IS NULL OR char_length(quote_deadline) <= 80),
++  assigned_to          uuid REFERENCES app.admin_users(id),
++  created_at           timestamptz NOT NULL DEFAULT now(),
++  updated_at           timestamptz NOT NULL DEFAULT now(),
++
++  -- clientSubmissionId é entrada não fiável: formato e tamanho limitados
++  CONSTRAINT sub_client_id_fmt CHECK (client_submission_id ~ '^[A-Za-z0-9._-]{8,80}$'),
++  CONSTRAINT sub_contact_channel CHECK (phone IS NOT NULL OR email IS NOT NULL),
++  CONSTRAINT sub_message_required CHECK (category <> 'CONTACT_MESSAGE' OR message IS NOT NULL),
++  -- campos de cada modalidade não se misturam
++  CONSTRAINT sub_contact_fields CHECK (
++    category <> 'CONTACT_MESSAGE'
++    OR (quote_service_type IS NULL AND quote_measures IS NULL AND quote_quantity IS NULL AND quote_deadline IS NULL)),
++  CONSTRAINT sub_quote_fields CHECK (
++    category <> 'QUOTE_REQUEST'
++    OR (quote_service_type IS NOT NULL AND service_interest IS NULL)),
++  -- opções do formulário (dependem de decisões de conteúdo; actualizar por migração se mudarem)
++  CONSTRAINT sub_service_interest CHECK (service_interest IS NULL OR service_interest IN ('GRAFICA','VINIL','OTHER')),
++  CONSTRAINT sub_quote_service CHECK (quote_service_type IS NULL OR quote_service_type IN
++    ('LONA','VINIL','VINIL_FOSCO','VINIL_PERFURADO','APLICACAO_VINIL','OTHER')),
++  -- estados por categoria (PROPOSTA P16)
++  CONSTRAINT sub_status_valid CHECK (
++    (category = 'CONTACT_MESSAGE' AND status IN ('NEW','IN_REVIEW','ANSWERED','ARCHIVED','SPAM'))
++ OR (category = 'QUOTE_REQUEST'   AND status IN ('RECEIVED','IN_REVIEW','AWAITING_CLIENT','QUOTE_SENT',
++                                                 'APPROVED','REJECTED','COMPLETED','CANCELLED')))
++);
++CREATE UNIQUE INDEX submissions_client_id_uq ON app.submissions (client_submission_id);   -- idempotência
++CREATE INDEX submissions_list_idx ON app.submissions (category, status, created_at DESC);
++CREATE INDEX submissions_created_idx ON app.submissions (created_at DESC);
++
++CREATE TABLE app.submission_status_history (
++  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  submission_id uuid NOT NULL REFERENCES app.submissions(id) ON DELETE RESTRICT,
++  from_status   text,
++  to_status     text NOT NULL,
++  actor_id      uuid REFERENCES app.admin_users(id),
++  at            timestamptz NOT NULL DEFAULT now()
++);
++CREATE INDEX ssh_submission_idx ON app.submission_status_history (submission_id, at);
+diff --git a/db/migrations/0004_outbox_notificacoes.sql b/db/migrations/0004_outbox_notificacoes.sql
+new file mode 100644
+index 0000000..3792c12
+--- /dev/null
++++ b/db/migrations/0004_outbox_notificacoes.sql
+@@ -0,0 +1,17 @@
++-- Migração 0004_outbox_notificacoes
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++
++CREATE TABLE app.notifications (
++  id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  submission_id   uuid NOT NULL REFERENCES app.submissions(id) ON DELETE RESTRICT,
++  type            text NOT NULL CHECK (type IN ('NEW_CONTACT_MESSAGE','NEW_QUOTE_REQUEST')),
++  status          text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','SENDING','SENT','FAILED')),
++  attempts        integer NOT NULL DEFAULT 0,
++  next_attempt_at timestamptz NOT NULL DEFAULT now(),
++  locked_at       timestamptz,
++  last_error      text CHECK (last_error IS NULL OR char_length(last_error) <= 300),  -- sem dados pessoais
++  created_at      timestamptz NOT NULL DEFAULT now(),
++  sent_at         timestamptz,
++  UNIQUE (submission_id, type)                                                         -- idempotência
++);
++CREATE INDEX notifications_due_idx ON app.notifications (next_attempt_at) WHERE status IN ('PENDING','SENDING');
+diff --git a/db/migrations/0005_auditoria_e_limites.sql b/db/migrations/0005_auditoria_e_limites.sql
+new file mode 100644
+index 0000000..5075ef6
+--- /dev/null
++++ b/db/migrations/0005_auditoria_e_limites.sql
+@@ -0,0 +1,46 @@
++-- Migração 0005_auditoria_e_limites
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++
++CREATE TABLE app.audit_log (
++  id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  at        timestamptz NOT NULL DEFAULT now(),
++  actor_id  uuid REFERENCES app.admin_users(id),
++  action    text NOT NULL CHECK (char_length(action) <= 80),
++  entity    text NOT NULL CHECK (char_length(entity) <= 60),
++  entity_id text CHECK (entity_id IS NULL OR char_length(entity_id) <= 80),
++  metadata  jsonb NOT NULL DEFAULT '{}'::jsonb          -- sem PII, palavras-passe nem tokens (revisto na aplicação)
++);
++CREATE INDEX audit_at_idx ON app.audit_log (at DESC);
++
++-- Imutabilidade: defesa em profundidade (REVOKE nos papéis + trigger que também trava o dono).
++CREATE FUNCTION app.audit_log_immutable() RETURNS trigger
++LANGUAGE plpgsql SET search_path = pg_catalog AS $$
++BEGIN
++  RAISE EXCEPTION 'audit_log é só de inserção';
++END $$;
++CREATE TRIGGER audit_log_no_update_delete
++  BEFORE UPDATE OR DELETE ON app.audit_log
++  FOR EACH ROW EXECUTE FUNCTION app.audit_log_immutable();
++CREATE TRIGGER audit_log_no_truncate
++  BEFORE TRUNCATE ON app.audit_log
++  FOR EACH STATEMENT EXECUTE FUNCTION app.audit_log_immutable();
++
++-- Limites de utilização (rate limit em BD). A chave é um HMAC do IP (ANTISPAM_SECRET), nunca o IP.
++CREATE TABLE app.rate_limit_buckets (
++  scope        text    NOT NULL,                       -- ex.: 'submit', 'login'
++  key_hash     bytea   NOT NULL CHECK (octet_length(key_hash) = 32),
++  window_start timestamptz NOT NULL,
++  hits         integer NOT NULL DEFAULT 0,
++  PRIMARY KEY (scope, key_hash, window_start)
++);
++CREATE INDEX rlb_window_idx ON app.rate_limit_buckets (window_start);  -- limpeza periódica
++
++CREATE TABLE app.login_attempts (
++  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  at         timestamptz NOT NULL DEFAULT now(),
++  email_hash bytea CHECK (email_hash IS NULL OR octet_length(email_hash) = 32),   -- HMAC, não o email
++  ip_hash    bytea CHECK (ip_hash IS NULL OR octet_length(ip_hash) = 32),
++  success    boolean NOT NULL
++);
++CREATE INDEX login_attempts_email_idx ON app.login_attempts (email_hash, at DESC);
++CREATE INDEX login_attempts_ip_idx    ON app.login_attempts (ip_hash, at DESC);
+diff --git a/db/migrations/0006_funcoes_privilegiadas.sql b/db/migrations/0006_funcoes_privilegiadas.sql
+new file mode 100644
+index 0000000..0668595
+--- /dev/null
++++ b/db/migrations/0006_funcoes_privilegiadas.sql
+@@ -0,0 +1,136 @@
++-- Migração 0006_funcoes_privilegiadas
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++-- Todas as funções: proprietário asvath_definer, search_path fixo, objectos qualificados,
++-- EXECUTE só aos papéis que precisam. As colunas de saída têm prefixo out_ para nunca colidirem
++-- com colunas das tabelas (ambiguidade em PL/pgSQL).
++
++GRANT SELECT, INSERT, UPDATE ON app.submissions                TO asvath_definer;
++GRANT INSERT                  ON app.submission_status_history TO asvath_definer;
++GRANT SELECT, INSERT, UPDATE ON app.notifications              TO asvath_definer;
++GRANT SELECT, INSERT, UPDATE ON app.rate_limit_buckets         TO asvath_definer;
++GRANT USAGE ON SEQUENCE app.submission_status_history_id_seq, app.notifications_id_seq TO asvath_definer;
++
++-- 6.1 Submissão pública: idempotente; submissão + notificação na MESMA transacção.
++CREATE FUNCTION app.submit_submission(
++  p_client_id text, p_category text, p_name text, p_phone text, p_email text,
++  p_service_interest text, p_message text,
++  p_quote_service_type text, p_quote_measures text, p_quote_quantity integer, p_quote_deadline text
++) RETURNS TABLE (out_id uuid, out_category text, out_received_at timestamptz, out_created boolean)
++LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app AS $$
++DECLARE
++  v_id uuid; v_at timestamptz; v_cat text; v_status text;
++BEGIN
++  v_status := CASE p_category WHEN 'CONTACT_MESSAGE' THEN 'NEW' ELSE 'RECEIVED' END;
++
++  INSERT INTO app.submissions AS s (client_submission_id, category, status, name, phone, email, message,
++      service_interest, quote_service_type, quote_measures, quote_quantity, quote_deadline)
++  VALUES (p_client_id, p_category, v_status, p_name, p_phone, p_email, p_message,
++      p_service_interest, p_quote_service_type, p_quote_measures, p_quote_quantity, p_quote_deadline)
++  ON CONFLICT (client_submission_id) DO NOTHING
++  RETURNING s.id, s.created_at, s.category INTO v_id, v_at, v_cat;
++
++  IF v_id IS NULL THEN
++    -- repetição do mesmo clientSubmissionId: devolve o registo GRAVADO (sem duplicar nem renotificar)
++    SELECT s.id, s.created_at, s.category INTO v_id, v_at, v_cat
++      FROM app.submissions s WHERE s.client_submission_id = p_client_id;
++    RETURN QUERY SELECT v_id, v_cat, v_at, false;
++    RETURN;
++  END IF;
++
++  INSERT INTO app.notifications (submission_id, type)
++  VALUES (v_id, CASE v_cat WHEN 'CONTACT_MESSAGE' THEN 'NEW_CONTACT_MESSAGE' ELSE 'NEW_QUOTE_REQUEST' END)
++  ON CONFLICT (submission_id, type) DO NOTHING;
++
++  RETURN QUERY SELECT v_id, v_cat, v_at, true;
++END $$;
++
++-- 6.2 Rate limit (0 = permitido; >0 = segundos a esperar). Janela fixa simples.
++CREATE FUNCTION app.consume_rate_limit(p_scope text, p_key bytea, p_window_seconds integer, p_max integer)
++RETURNS integer
++LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app AS $$
++DECLARE
++  v_start timestamptz := to_timestamp(floor(extract(epoch FROM now()) / p_window_seconds) * p_window_seconds);
++  v_hits integer;
++BEGIN
++  INSERT INTO app.rate_limit_buckets AS b (scope, key_hash, window_start, hits)
++  VALUES (p_scope, p_key, v_start, 1)
++  ON CONFLICT (scope, key_hash, window_start) DO UPDATE SET hits = b.hits + 1
++  RETURNING b.hits INTO v_hits;
++  IF v_hits > p_max THEN
++    RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + make_interval(secs => p_window_seconds) - now())))::integer);
++  END IF;
++  RETURN 0;
++END $$;
++
++-- 6.3 Mudança de estado: UPDATE + histórico atómicos. A matriz de transições e o papel do utilizador
++-- são validados na aplicação (P16 pendente); aqui garante-se atomicidade e coerência (CHECK de estado).
++CREATE FUNCTION app.change_submission_status(p_submission uuid, p_to text, p_actor uuid)
++RETURNS void
++LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app AS $$
++DECLARE v_from text;
++BEGIN
++  SELECT s.status INTO v_from FROM app.submissions s WHERE s.id = p_submission FOR UPDATE;
++  IF NOT FOUND THEN RAISE EXCEPTION 'submissão inexistente'; END IF;
++  IF v_from = p_to THEN RETURN; END IF;
++  UPDATE app.submissions SET status = p_to, updated_at = now() WHERE id = p_submission;
++  INSERT INTO app.submission_status_history (submission_id, from_status, to_status, actor_id)
++  VALUES (p_submission, v_from, p_to, p_actor);
++END $$;
++
++-- 6.4 Worker: reclamar notificações (concorrência segura) e fechar o resultado. Sem PII na saída.
++CREATE FUNCTION app.claim_notifications(p_limit integer, p_stale interval DEFAULT interval '10 minutes')
++RETURNS TABLE (out_notification_id bigint, out_submission_id uuid, out_type text,
++               out_submission_created_at timestamptz, out_attempts integer)
++LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app AS $$
++BEGIN
++  RETURN QUERY
++  WITH due AS (
++    SELECT n.id FROM app.notifications n
++     WHERE (n.status = 'PENDING' AND n.next_attempt_at <= now())
++        OR (n.status = 'SENDING' AND n.locked_at < now() - p_stale)   -- recupera processos que morreram
++     ORDER BY n.next_attempt_at
++     LIMIT p_limit
++     FOR UPDATE SKIP LOCKED
++  ), upd AS (
++    UPDATE app.notifications n
++       SET status = 'SENDING', locked_at = now(), attempts = n.attempts + 1
++      FROM due WHERE n.id = due.id
++    RETURNING n.id, n.submission_id, n.type, n.attempts
++  )
++  SELECT u.id, u.submission_id, u.type, s.created_at, u.attempts
++    FROM upd u JOIN app.submissions s ON s.id = u.submission_id;
++END $$;
++
++CREATE FUNCTION app.finish_notification(p_id bigint, p_ok boolean, p_error text, p_max_attempts integer DEFAULT 8)
++RETURNS void
++LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app AS $$
++BEGIN
++  IF p_ok THEN
++    UPDATE app.notifications SET status = 'SENT', sent_at = now(), locked_at = NULL, last_error = NULL WHERE id = p_id;
++  ELSE
++    UPDATE app.notifications
++       SET status = CASE WHEN attempts >= p_max_attempts THEN 'FAILED' ELSE 'PENDING' END,
++           next_attempt_at = now() + make_interval(mins => LEAST(power(2, LEAST(attempts, 8))::integer, 240)),
++           locked_at = NULL,
++           last_error = left(coalesce(p_error, 'erro'), 300)
++     WHERE id = p_id;
++  END IF;
++END $$;
++
++ALTER FUNCTION app.submit_submission(text,text,text,text,text,text,text,text,text,integer,text) OWNER TO asvath_definer;
++ALTER FUNCTION app.consume_rate_limit(text,bytea,integer,integer)   OWNER TO asvath_definer;
++ALTER FUNCTION app.change_submission_status(uuid,text,uuid)         OWNER TO asvath_definer;
++ALTER FUNCTION app.claim_notifications(integer,interval)            OWNER TO asvath_definer;
++ALTER FUNCTION app.finish_notification(bigint,boolean,text,integer) OWNER TO asvath_definer;
++
++REVOKE ALL ON FUNCTION app.submit_submission(text,text,text,text,text,text,text,text,text,integer,text) FROM PUBLIC;
++REVOKE ALL ON FUNCTION app.consume_rate_limit(text,bytea,integer,integer)   FROM PUBLIC;
++REVOKE ALL ON FUNCTION app.change_submission_status(uuid,text,uuid)         FROM PUBLIC;
++REVOKE ALL ON FUNCTION app.claim_notifications(integer,interval)            FROM PUBLIC;
++REVOKE ALL ON FUNCTION app.finish_notification(bigint,boolean,text,integer) FROM PUBLIC;
++
++GRANT EXECUTE ON FUNCTION app.submit_submission(text,text,text,text,text,text,text,text,text,integer,text) TO asvath_web;
++GRANT EXECUTE ON FUNCTION app.consume_rate_limit(text,bytea,integer,integer)   TO asvath_web, asvath_admin;
++GRANT EXECUTE ON FUNCTION app.change_submission_status(uuid,text,uuid)         TO asvath_admin;
++GRANT EXECUTE ON FUNCTION app.claim_notifications(integer,interval)            TO asvath_worker;
++GRANT EXECUTE ON FUNCTION app.finish_notification(bigint,boolean,text,integer) TO asvath_worker;
+diff --git a/db/migrations/0007_grants_por_papel.sql b/db/migrations/0007_grants_por_papel.sql
+new file mode 100644
+index 0000000..fbea54a
+--- /dev/null
++++ b/db/migrations/0007_grants_por_papel.sql
+@@ -0,0 +1,20 @@
++-- Migração 0007_grants_por_papel
++-- Fase 3 · revisão estática feita; AINDA NÃO EXECUTADA contra PostgreSQL (ver docs/FASE-3-TESTES.md)
++
++-- asvath_web: nenhuma tabela. Só EXECUTE de submit_submission e consume_rate_limit (acima).
++
++-- asvath_admin: leitura de submissões/histórico/auditoria; gestão de utilizadores e sessões;
++-- INSERT em audit_log e login_attempts. SEM UPDATE/DELETE em audit_log. SEM DDL.
++GRANT SELECT                 ON app.submissions, app.submission_status_history, app.notifications TO asvath_admin;
++GRANT SELECT, INSERT, UPDATE ON app.admin_users                                                 TO asvath_admin;
++GRANT SELECT, INSERT, UPDATE, DELETE ON app.sessions                                            TO asvath_admin;
++GRANT SELECT, INSERT         ON app.audit_log, app.login_attempts                               TO asvath_admin;
++-- Se «notas internas»/atribuição forem aprovadas, acrescentar UPDATE por COLUNA (assigned_to) ou função.
++
++-- asvath_worker: só as funções; nenhum acesso a tabelas.
++-- (a identidade das colunas IDENTITY exige USAGE nas sequências nos papéis que inserem directamente:)
++GRANT USAGE ON SEQUENCE app.audit_log_id_seq, app.login_attempts_id_seq TO asvath_admin;
++
++-- Imutabilidade do audit_log e do histórico para as aplicações (os triggers do 0005 são a 2.ª barreira).
++REVOKE UPDATE, DELETE, TRUNCATE ON app.audit_log                  FROM asvath_admin, asvath_web, asvath_worker, asvath_definer;
++REVOKE UPDATE, DELETE, TRUNCATE ON app.submission_status_history  FROM asvath_admin, asvath_web, asvath_worker;
+diff --git a/db/roles.local.sql b/db/roles.local.sql
+new file mode 100644
+index 0000000..df4e13a
+--- /dev/null
++++ b/db/roles.local.sql
+@@ -0,0 +1,11 @@
++-- Papéis de DESENVOLVIMENTO/CI (PostgreSQL local). Palavras-passe NUNCA aqui: defini-las fora do Git
++-- (ex.: ALTER ROLE asvath_web PASSWORD '...' com variáveis do ambiente). Na Neon, criar os papéis pela
++-- consola/API e confirmar na documentação actual como se atribuem e se podem ter LOGIN.
++DO $$
++BEGIN
++  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asvath_migrator') THEN CREATE ROLE asvath_migrator LOGIN; END IF;
++  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asvath_definer')  THEN CREATE ROLE asvath_definer NOLOGIN; END IF;
++  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asvath_web')      THEN CREATE ROLE asvath_web LOGIN; END IF;
++  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asvath_admin')    THEN CREATE ROLE asvath_admin LOGIN; END IF;
++  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asvath_worker')   THEN CREATE ROLE asvath_worker LOGIN; END IF;
++END $$;
+diff --git a/scripts/db/migrate.mjs b/scripts/db/migrate.mjs
+new file mode 100644
+index 0000000..efab3fc
+--- /dev/null
++++ b/scripts/db/migrate.mjs
+@@ -0,0 +1,42 @@
++// Executor de migrações (Fase 3). NÃO TESTADO contra PostgreSQL neste ambiente (sem BD nem driver).
++// Uso: definir MIGRATION_DATABASE_URL (ligação directa, papel asvath_migrator) e correr  node scripts/db/migrate.mjs [--dry-run]
++// - Usa a ligação DIRECTA (não "pooled") e o papel asvath_migrator. Nunca a usar a partir das aplicações.
++// - Cada migração corre numa transacção; o checksum aplicado é guardado e comparado (não se editam migrações aplicadas).
++import { createHash } from "node:crypto";
++import { readdir, readFile } from "node:fs/promises";
++import { join, dirname } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const dir = join(dirname(fileURLToPath(import.meta.url)), "../../db/migrations");
++const dry = process.argv.includes("--dry-run");
++const url = process.env.MIGRATION_DATABASE_URL;
++if (!url) { console.error("MIGRATION_DATABASE_URL não definida."); process.exit(2); }
++
++let pg;
++try { pg = (await import("pg")).default; } catch { console.error("Driver 'pg' não instalado (dependência por instalar com rede)."); process.exit(2); }
++
++const files = (await readdir(dir)).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
++const client = new pg.Client({ connectionString: url });
++await client.connect();
++try {
++  await client.query("CREATE SCHEMA IF NOT EXISTS app");
++  await client.query(`CREATE TABLE IF NOT EXISTS app.schema_migrations (
++    name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
++  const applied = new Map((await client.query("SELECT name, checksum FROM app.schema_migrations")).rows.map((r) => [r.name, r.checksum]));
++  for (const f of files) {
++    const sql = await readFile(join(dir, f), "utf8");
++    const sum = createHash("sha256").update(sql).digest("hex");
++    if (applied.has(f)) {
++      if (applied.get(f) !== sum) throw new Error(`Migração ${f} foi alterada depois de aplicada.`);
++      console.log(`= ${f} (já aplicada)`); continue;
++    }
++    console.log(`${dry ? "?" : "+"} ${f}`);
++    if (dry) continue;
++    await client.query("BEGIN");
++    try {
++      await client.query(sql);
++      await client.query("INSERT INTO app.schema_migrations (name, checksum) VALUES ($1,$2)", [f, sum]);
++      await client.query("COMMIT");
++    } catch (e) { await client.query("ROLLBACK"); throw new Error(`Falhou ${f}: ${e.message}`); }
++  }
++} finally { await client.end(); }
+-- 
+2.43.0
+

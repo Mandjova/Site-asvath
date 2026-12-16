@@ -1,0 +1,100 @@
+### 0001-feat-db-migracoes-0001-0007-papeis-e-executor-revist.patch
+M  .env.example
+M  apps/admin/.env.example
+M  apps/web/.env.example
+A  db/migrations/0001_schema_e_privilegios_base.sql
+A  db/migrations/0002_utilizadores_sessoes_auth.sql
+A  db/migrations/0003_submissoes.sql
+A  db/migrations/0004_outbox_notificacoes.sql
+A  db/migrations/0005_auditoria_e_limites.sql
+A  db/migrations/0006_funcoes_privilegiadas.sql
+A  db/migrations/0007_grants_por_papel.sql
+A  db/roles.local.sql
+A  scripts/db/migrate.mjs
+
+### 0002-feat-web-POST-api-submissions-validacao-servidor-rat.patch
+A  apps/web/src/app/api/submissions/route.ts
+A  apps/web/src/lib/server/db.test.ts
+A  apps/web/src/lib/server/db.ts
+A  apps/web/src/lib/server/ip.ts
+A  apps/web/src/lib/server/submissions/handler.test.ts
+A  apps/web/src/lib/server/submissions/handler.ts
+A  apps/web/src/lib/server/submissions/parse.test.ts
+A  apps/web/src/lib/server/submissions/parse.ts
+
+### 0003-feat-admin-primitivas-de-autenticacao-scrypt-sessoes.patch
+M  apps/admin/package.json
+A  apps/admin/src/lib/server/auth/auth.test.ts
+A  apps/admin/src/lib/server/auth/password.ts
+A  apps/admin/src/lib/server/auth/permissions.ts
+A  apps/admin/src/lib/server/auth/session.ts
+
+### 0004-docs-estado-da-Fase-3-arquitectura-base-de-dados-tes.patch
+M  docs/DECISIONS.md
+A  docs/FASE-3-ARQUITECTURA.md
+A  docs/FASE-3-BASE-DE-DADOS.md
+A  docs/FASE-3-DECISOES-PENDENTES.md
+A  docs/FASE-3-PROGRESSO.md
+A  docs/FASE-3-TESTES.md
+
+### 0005-docs-corrigir-referencia-na-nota-sobre-a-base.patch
+A  docs/FASE-3-PROGRESSO.md
+
+### 0006-feat-admin-servicos-de-autenticacao-e-caixa-de-entra.patch
+A  apps/admin/src/lib/server/auth/service.test.ts
+A  apps/admin/src/lib/server/auth/service.ts
+A  apps/admin/src/lib/server/context.ts
+A  apps/admin/src/lib/server/csp-report.ts
+A  apps/admin/src/lib/server/db.ts
+A  apps/admin/src/lib/server/inbox/service.test.ts
+A  apps/admin/src/lib/server/inbox/service.ts
+A  apps/admin/src/lib/server/ip.ts
+A  apps/admin/src/lib/server/pg-stores.ts
+A  apps/admin/src/lib/service-labels.ts
+A  apps/admin/src/lib/status-labels.ts
+
+### 0007-feat-admin-login-middleware-e-paginas-com-dados-reai.patch
+A  apps/admin/src/app/acesso-negado/page.tsx
+A  apps/admin/src/app/inbox/[id]/actions.ts
+M  apps/admin/src/app/inbox/[id]/page.tsx
+M  apps/admin/src/app/inbox/page.tsx
+M  apps/admin/src/app/layout.tsx
+A  apps/admin/src/app/login/LoginForm.tsx
+A  apps/admin/src/app/login/actions.ts
+A  apps/admin/src/app/login/page.tsx
+M  apps/admin/src/app/page.tsx
+M  apps/admin/src/components/AdminShell.tsx
+M  apps/admin/src/components/InboxView.tsx
+A  apps/admin/src/middleware.ts
+M  apps/admin/src/styles/admin.css
+
+### 0008-feat-scripts-primeiro-administrador-CLI-e-worker-da-.patch
+M  package.json
+A  scripts/admin/bootstrap-core.test.ts
+A  scripts/admin/bootstrap-core.ts
+A  scripts/admin/create-first-admin.ts
+A  scripts/package.json
+A  scripts/worker/core.test.ts
+A  scripts/worker/core.ts
+A  scripts/worker/run.ts
+
+### 0009-feat-seguranca-CSP-em-Report-Only-Permissions-Policy.patch
+M  apps/admin/next.config.ts
+A  apps/admin/src/app/api/csp-report/route.ts
+M  apps/web/next.config.ts
+A  apps/web/src/app/api/csp-report/route.ts
+A  apps/web/src/lib/server/csp-report.test.ts
+A  apps/web/src/lib/server/csp-report.ts
+
+### 0010-test-db-testes-de-integracao-com-papeis-reais-escrit.patch
+A  db/tests/db.integration.test.ts
+
+### 0011-docs-progresso-plano-de-integracao-autenticacao-segu.patch
+A  docs/FASE-3-ARQUITECTURA.md
+A  docs/FASE-3-AUTENTICACAO.md
+A  docs/FASE-3-OPERACAO.md
+A  docs/FASE-3-PLANO-INTEGRACAO.md
+A  docs/FASE-3-PROGRESSO.md
+A  docs/FASE-3-SEGURANCA.md
+A  docs/FASE-3-TESTES.md
+
