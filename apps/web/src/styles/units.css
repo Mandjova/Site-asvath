@@ -22,19 +22,19 @@
 .u-farmacia .u-name { font-weight: 400; letter-spacing: -0.02em; }
 
 /* Serralharia: técnica, angular, maiúsculas */
-.u-serralharia .u-name { text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; font-size: clamp(2rem, 5vw, 4.4rem); }
+.u-serralharia .u-name { text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; font-size: calc(clamp(2rem, 5vw, 4.4rem) * var(--ds)); }
 .u-serralharia::after { content: ""; position: absolute; inset: 0 0 0 52%; background: var(--serr-metal); opacity: 0.12; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); pointer-events: none; }
 .plate-in { transform-box: fill-box; transform-origin: center; animation: u-in 800ms var(--ease) 200ms both; }
 .draw path { stroke-dasharray: 520; animation: u-draw 1400ms ease-out 300ms both; }
 @keyframes u-draw { from { stroke-dashoffset: 520; } to { stroke-dashoffset: 0; } }
 
 /* Restaurante: expressivo, tipografia enorme em itálico sobre as massas */
-.u-restaurante .u-name { font-style: italic; font-weight: 500; font-size: clamp(3.6rem, 12vw, 9.5rem); line-height: 0.88; }
+.u-restaurante .u-name { font-style: italic; font-weight: 500; font-size: calc(clamp(3.1rem, 12vw, 9.5rem) * var(--ds)); line-height: 0.88; }
 .spin-slow { transform-box: fill-box; transform-origin: center; animation: u-in 900ms var(--ease) both; }
 @media (min-width: 56rem) { .u-restaurante .u-art { margin-left: -16%; } }
 
 /* Higienização: fluida (ondas contínuas, ondulações e gotas) */
-.u-higienizacao .u-name { font-weight: 500; font-size: clamp(2.3rem, 6.6vw, 5.2rem); line-height: 1; }
+.u-higienizacao .u-name { font-weight: 500; font-size: calc(clamp(2.3rem, 6.6vw, 5.2rem) * var(--ds)); line-height: 1; }
 .wave { animation: u-wave 14s linear infinite; }
 .wave-2 { animation-duration: 19s; animation-direction: reverse; } .wave-3 { animation-duration: 24s; }
 @keyframes u-wave { from { transform: translateX(0); } to { transform: translateX(300px); } }

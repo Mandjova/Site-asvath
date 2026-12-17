@@ -50,9 +50,9 @@
 .gh-grid { position: relative; z-index: 1; display: grid; gap: clamp(2.5rem, 6vw, 4rem); align-items: center; }
 @media (min-width: 56rem) { .gh-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); } }
 
-.gh .gh-title { font-size: clamp(3.2rem, 18vw, 7rem); line-height: 0.88; letter-spacing: -0.015em; text-transform: uppercase; margin-bottom: 1.1rem; }
-@media (min-width: 56rem) { .gh .gh-title { font-size: clamp(5.2rem, 11vw, 10rem); } }
-.gh-claim { font-family: var(--font-display-stack); font-size: clamp(1.7rem, 3.6vw, 2.7rem); line-height: 1.1; font-weight: 500; margin-bottom: 1.25rem; }
+.gh .gh-title { font-size: calc(clamp(3.2rem, 18vw, 7rem) * var(--ds)); line-height: 0.88; letter-spacing: -0.015em; text-transform: uppercase; margin-bottom: 1.1rem; }
+@media (min-width: 56rem) { .gh .gh-title { font-size: calc(clamp(5.2rem, 11vw, 10rem) * var(--ds)); } }
+.gh-claim { font-family: var(--font-display-stack); font-size: calc(clamp(1.7rem, 3.6vw, 2.7rem) * var(--ds)); line-height: 1.1; font-weight: 500; margin-bottom: 1.25rem; }
 .gh-claim em { font-style: italic; color: var(--accent-2); }
 .gh .lead { max-width: 33rem; }
 
@@ -65,7 +65,7 @@
 .gh-sheet-front { --tx: 0%; --ty: 0%; --r: 1.4deg; background: var(--grafica-creme); color: var(--grafica-preto); box-shadow: 0 1.6rem 2.6rem -1.2rem rgba(0, 0, 0, 0.7); }
 .gh-letter {
   position: absolute; left: 8%; bottom: 12%; font-family: var(--font-display-stack); font-weight: 600; line-height: 0.7;
-  font-size: 14rem; font-size: 68cqw; color: var(--grafica-preto);
+  font-size: calc(14rem * var(--ds)); font-size: 68cqw; color: var(--grafica-preto);
 }
 .gh-rule { position: absolute; left: 8%; right: 8%; top: 13%; height: 2px; background: var(--grafica-preto); transform-origin: left center; }
 .gh-cap, .gv-cap { font-family: var(--font-mono-stack); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; }
@@ -110,7 +110,7 @@ html[data-mo="lite"] .gh-sheet, html[data-mo="lite"] .gh-letter, html[data-mo="l
 /* ============================ B. Apresentação ============================ */
 .g-intro-grid { display: grid; gap: clamp(2.25rem, 5vw, 4.5rem); }
 @media (min-width: 56rem) { .g-intro-grid { grid-template-columns: 1.15fr 0.85fr; align-items: start; } }
-.g-statement { font-size: clamp(2.3rem, 5.4vw, 4.6rem); line-height: 1.02; }
+.g-statement { font-size: calc(clamp(2.3rem, 5.4vw, 4.6rem) * var(--ds)); line-height: 1.02; }
 .g-mark {
   color: var(--grafica-preto); font-style: italic; padding: 0 0.14em; margin-inline: -0.04em;
   background: linear-gradient(var(--grafica-laranja), var(--grafica-laranja)) no-repeat left center / 100% 92%;
@@ -123,15 +123,15 @@ html[data-mo="lite"] .gh-sheet, html[data-mo="lite"] .gh-letter, html[data-mo="l
 .g-colophon > div { display: grid; gap: 0.2rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
 .g-colophon > div:last-child { border-bottom: 0; padding-bottom: 0; }
 .g-colophon dt { font-family: var(--font-mono-stack); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; }
-.g-colophon dd { font-family: var(--font-display-stack); font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 500; line-height: 1.25; }
+.g-colophon dd { font-family: var(--font-display-stack); font-size: calc(clamp(1.2rem, 2vw, 1.5rem) * var(--ds)); font-weight: 500; line-height: 1.25; }
 
 /* ============================ C + D. Serviços ============================ */
 .gp-grid { display: grid; gap: clamp(3rem, 7vw, 5rem); }
 @media (min-width: 56rem) { .gp-grid { grid-template-columns: 1fr 1fr; align-items: start; } .gp-wrap-2 { margin-top: clamp(3rem, 9vw, 8rem); } }
 .gp { display: grid; gap: 1.75rem; }
 .gp-body { display: grid; gap: 0.75rem; justify-items: start; padding-top: 1.25rem; border-top: 1px solid var(--fg); }
-.gp-num { font-family: var(--font-display-stack); font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 1; color: var(--accent); }
-.gp .h3 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); }
+.gp-num { font-family: var(--font-display-stack); font-size: calc(clamp(2.6rem, 6vw, 4.4rem) * var(--ds)); line-height: 1; color: var(--accent); }
+.gp .h3 { font-size: calc(clamp(1.9rem, 3.4vw, 2.8rem) * var(--ds)); }
 .gp p { max-width: 28rem; }
 
 .gv { position: relative; aspect-ratio: 5 / 4; }
@@ -190,7 +190,7 @@ html[data-mo="lite"] .gh-sheet, html[data-mo="lite"] .gh-letter, html[data-mo="l
 .g-cta { position: relative; overflow: clip; }
 .g-cta-grid { position: relative; z-index: 1; display: grid; gap: 2.25rem; align-items: end; }
 @media (min-width: 56rem) { .g-cta-grid { grid-template-columns: 1.35fr 0.65fr; } }
-.g-cta .g-cta-title { font-size: clamp(3rem, 9vw, 8rem); line-height: 0.92; letter-spacing: -0.02em; }
+.g-cta .g-cta-title { font-size: calc(clamp(3rem, 9vw, 8rem) * var(--ds)); line-height: 0.92; letter-spacing: -0.02em; }
 .g-cta .lead { margin-top: 1.25rem; max-width: 30rem; color: var(--fg); }
 .g-cta-action { display: grid; gap: 1.4rem; justify-items: start; }
 .g-ways { display: grid; gap: 0.35rem; font-weight: 700; }
@@ -207,7 +207,7 @@ html[data-mo="lite"] .gh-sheet, html[data-mo="lite"] .gh-letter, html[data-mo="l
 .g-index li { border-bottom: 1px solid var(--line); }
 .g-index-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1.5rem; align-items: center; padding: 1.4rem 0.25rem; text-decoration: none; }
 @media (min-width: 56rem) { .g-index-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; } }
-.g-index-name { font-family: var(--font-display-stack); font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 500; line-height: 1.1; transition: translate 0.4s var(--ch-ease), color 0.3s ease; }
+.g-index-name { font-family: var(--font-display-stack); font-size: calc(clamp(1.8rem, 4vw, 3rem) * var(--ds)); font-weight: 500; line-height: 1.1; transition: translate 0.4s var(--ch-ease), color 0.3s ease; }
 .g-index-sum { grid-column: 1; font-size: 0.98rem; }
 @media (min-width: 56rem) { .g-index-sum { grid-column: auto; } }
 .g-index-row svg { grid-row: 1; grid-column: 2; transition: translate 0.35s var(--ch-ease); }
@@ -218,7 +218,7 @@ html[data-mo="lite"] .gh-sheet, html[data-mo="lite"] .gh-letter, html[data-mo="l
   .g-index-row:hover svg { translate: 6px 0; }
 }
 .g-sign { margin-top: clamp(3.5rem, 9vw, 7rem); text-align: center; }
-.g-sign-name { font-family: var(--font-display-stack); font-size: clamp(2.8rem, 13vw, 10rem); font-weight: 500; line-height: 1; letter-spacing: 0.34em; padding-left: 0.34em; color: var(--grafica-dourado); }
+.g-sign-name { font-family: var(--font-display-stack); font-size: calc(clamp(2.8rem, 13vw, 10rem) * var(--ds)); font-weight: 500; line-height: 1; letter-spacing: 0.34em; padding-left: 0.34em; color: var(--grafica-dourado); }
 .g-sign-tag { margin-top: 0.9rem; font-family: var(--font-mono-stack); font-size: 0.78rem; letter-spacing: 0.24em; text-transform: uppercase; }
 
 /* ============================ Movimento reduzido e modo «none» ============================ */

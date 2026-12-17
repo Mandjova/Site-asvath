@@ -8,7 +8,7 @@
 }
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; height: var(--header-h); }
 .brand {
-  font-family: var(--font-display-stack); font-weight: 600; font-size: 1.45rem;
+  font-family: var(--font-display-stack); font-weight: 600; font-size: calc(1.45rem * var(--ds));
   letter-spacing: 0.34em; text-decoration: none; color: var(--asv-champagne);
 }
 
@@ -37,7 +37,7 @@
 .mega a { display: grid; gap: 0.15rem; padding: 0.9rem 1rem; }
 .mega a::after { display: none; }
 .mega a:hover { background: rgba(244, 240, 231, 0.07); }
-.mega-name { font-family: var(--font-display-stack); font-size: 1.35rem; font-weight: 600; }
+.mega-name { font-family: var(--font-display-stack); font-size: calc(1.35rem * var(--ds)); font-weight: 600; }
 .mega-sum { font-size: 0.88rem; font-weight: 400; opacity: 0.9; }
 .mega a.mega-all { margin-top: 0.5rem; border-top: 1px solid var(--line); padding-top: 0.9rem; color: var(--asv-champagne); }
 
@@ -55,7 +55,7 @@
 .nav-mobile ul { display: grid; }
 .nav-mobile li a {
   display: block; padding: 0.9rem 0; border-bottom: 1px solid var(--line); text-decoration: none;
-  font-family: var(--font-display-stack); font-size: clamp(1.8rem, 7vw, 2.4rem); font-weight: 500;
+  font-family: var(--font-display-stack); font-size: calc(clamp(1.8rem, 7vw, 2.4rem) * var(--ds)); font-weight: 500;
 }
 .nav-mobile li a[aria-current="page"] { color: var(--asv-champagne); }
 
@@ -70,7 +70,7 @@
 .site-footer { border-top: 1px solid var(--line); padding-top: clamp(3.5rem, 7vw, 6rem); }
 .footer-grid { display: grid; gap: 2.5rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
 .footer-brand { grid-column: 1 / -1; max-width: 30rem; }
-.brand-large { font-family: var(--font-display-stack); font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 500; letter-spacing: 0.28em; color: var(--asv-champagne); line-height: 1; }
+.brand-large { font-family: var(--font-display-stack); font-size: calc(clamp(2.4rem, 6vw, 3.6rem) * var(--ds)); font-weight: 500; letter-spacing: 0.28em; color: var(--asv-champagne); line-height: 1; }
 .footer-tag { font-family: var(--font-mono-stack); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.18em; margin-top: 0.9rem; }
 .footer-legal { margin-top: 0.4rem; font-size: 0.95rem; }
 .footer-h { font-family: var(--font-mono-stack); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; color: var(--asv-champagne); margin-bottom: 1rem; }

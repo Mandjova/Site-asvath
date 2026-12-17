@@ -43,7 +43,7 @@ export function ArchitectureArt() {
         <path d="M40 680h520" strokeOpacity="0.25" />
       </g>
 
-      <g className="layer" style={depth(6)} fill="var(--fg)" fontFamily="var(--font-mono), monospace" fontSize="11" letterSpacing="3">
+      <g className="layer" style={depth(6)} fill="var(--fg)" fontFamily="var(--font-mono-stack)" fontSize="11" letterSpacing="3">
         <text x="100" y="700" opacity="0.8">ASVATH · ARCHITECTURE OF POSSIBILITIES</text>
         <text x="500" y="52" textAnchor="end" opacity="0.6">01</text>
       </g>

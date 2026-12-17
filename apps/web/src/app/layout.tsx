@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, IBM_Plex_Mono, Manrope } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "@asvath/design-tokens/tokens.css";
 import "@/styles/base.css";
 import "@/styles/layout.css";
@@ -14,9 +14,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { company, siteUrl } from "@/lib/site";
 
 /** Tipografia: PROPOSTA (docs v0.9) — famílias candidatas, escolha final pendente de aprovação. */
-const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
-const body = Manrope({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+const montserrat = Montserrat({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-montserrat", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -53,7 +51,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-PT" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="pt-PT" suppressHydrationWarning className={montserrat.variable}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <SiteShell>{children}</SiteShell>

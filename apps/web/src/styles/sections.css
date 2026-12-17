@@ -19,7 +19,7 @@
 .hero-wordmark {
   position: absolute; left: -1.5vw; bottom: -0.14em; z-index: 0; pointer-events: none; user-select: none;
   font-family: var(--font-display-stack); font-weight: 500; line-height: 0.8; letter-spacing: 0.02em;
-  font-size: clamp(7rem, 31vw, 30rem); color: transparent; -webkit-text-stroke: 1px rgba(244, 240, 231, 0.13);
+  font-size: calc(clamp(7rem, 31vw, 30rem) * var(--ds)); color: transparent; -webkit-text-stroke: 1px rgba(244, 240, 231, 0.13);
   transform: translate3d(calc(var(--mx) * -9px), calc(var(--my) * -6px), 0);
 }
 .hero-grid { position: relative; z-index: 1; display: grid; gap: 3rem; align-items: center; }
@@ -63,8 +63,8 @@
 /* Manifesto */
 .manifesto { display: grid; gap: 2.5rem; counter-reset: m; }
 .manifesto li { border-top: 1px solid var(--fg); padding-top: 1.5rem; }
-.num-large { display: block; font-family: var(--font-display-stack); font-size: clamp(3.5rem, 8vw, 5.5rem); line-height: 1; color: var(--large-muted); }
-.manifesto-text { font-family: var(--font-display-stack); font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.2; margin-top: 1rem; }
+.num-large { display: block; font-family: var(--font-display-stack); font-size: calc(clamp(3.5rem, 8vw, 5.5rem) * var(--ds)); line-height: 1; color: var(--large-muted); }
+.manifesto-text { font-family: var(--font-display-stack); font-size: calc(clamp(1.5rem, 2.6vw, 2rem) * var(--ds)); line-height: 1.2; margin-top: 1rem; }
 @media (min-width: 56rem) { .manifesto { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
 
 /* Factos / atendimento */
@@ -102,7 +102,7 @@
 .price-table { width: 100%; border-collapse: collapse; min-width: 20rem; }
 .price-table th, .price-table td { padding: 1.2rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .price-table thead th { font-family: var(--font-mono-stack); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.16em; padding-block: 0.8rem; border-bottom: 1.5px solid var(--fg); }
-.price-table tbody th { font-family: var(--font-display-stack); font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 500; }
+.price-table tbody th { font-family: var(--font-display-stack); font-size: calc(clamp(1.4rem, 3vw, 2rem) * var(--ds)); font-weight: 500; }
 .price-table .num { text-align: right; font-family: var(--font-mono-stack); font-size: clamp(1rem, 2.4vw, 1.4rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price-name { display: inline-flex; align-items: center; gap: 1rem; }
 .price-icon svg { width: 2.6rem; height: 2.6rem; color: var(--accent-2); }

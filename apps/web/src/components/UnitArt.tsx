@@ -50,7 +50,7 @@ export function SerralhariaArt() {
         <path d="M70 560H540M70 548V572M540 548V572" />
         <path d="M44 120V520M32 120H56M32 520H56" />
       </g>
-      <g fill="var(--serr-cinza-claro)" fontFamily="var(--font-mono), monospace" fontSize="11" letterSpacing="2" opacity="0.8">
+      <g fill="var(--serr-cinza-claro)" fontFamily="var(--font-mono-stack)" fontSize="11" letterSpacing="2" opacity="0.8">
         <text x="260" y="552" textAnchor="middle">470</text>
         <text x="24" y="330" textAnchor="middle" transform="rotate(-90 24 330)">400</text>
       </g>
