@@ -41,7 +41,7 @@
 .mega-sum { font-size: 0.88rem; font-weight: 400; opacity: 0.9; }
 .mega a.mega-all { margin-top: 0.5rem; border-top: 1px solid var(--line); padding-top: 0.9rem; color: var(--asv-champagne); }
 
-.header-cta { display: none; }
+.btn.header-cta { display: none; } /* .btn (base.css) tem a mesma especificidade que .header-cta e ganhava: o botao aparecia sempre, tambem em telemovel */
 .menu-toggle {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.9rem;
   margin-left: auto; background: transparent; border: 1.5px solid var(--line); cursor: pointer; font-weight: 600;
@@ -59,11 +59,11 @@
 }
 .nav-mobile li a[aria-current="page"] { color: var(--asv-champagne); }
 
-@media (min-width: 560px) { .header-cta { display: inline-flex; } .menu-toggle { margin-left: 0; } }
+@media (min-width: 560px) { .btn.header-cta { display: inline-flex; } .menu-toggle { margin-left: 0; } }
 @media (min-width: 62rem) {
   .nav-desktop { display: block; }
   .menu-toggle, .nav-mobile { display: none !important; }
-  .header-cta { margin-left: 0.5rem; }
+  .btn.header-cta { margin-left: 0.5rem; }
 }
 
 /* Rodapé */
