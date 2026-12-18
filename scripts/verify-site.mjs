@@ -73,7 +73,7 @@ check(!/wa\.me\/244930744474/.test(text), "WhatsApp só no número confirmado");
 check(!/localStorage/.test(text), "sem localStorage (apenas sessionStorage para a abertura)");
 check(!walk(root).some((f) => /catalogo\.pdf$/i.test(f)), "catalogo.pdf ausente");
 const pub = existsSync(join(web, "public")) ? walk(join(web, "public")).map((f) => relative(join(web, "public"), f).replace(/\\/g, "/")) : [];
-check(pub.length === 1 && pub[0] === "brand/asvath-logo.jpg", `public/ contém apenas o logótipo confirmado (D5): ${pub.join(", ")}`);
+check(pub.length === 2 && pub.includes("brand/asvath-logo.png") && pub.includes("brand/asvath-logo-claro.png"), `public/ contém apenas o logótipo confirmado (D5), em PNG transparente (versão original e versão para fundo escuro): ${pub.join(", ")}`);
 
 console.log("Dependências (lista explícita de aprovadas; qualquer outra falha)");
 // Aprovadas em 03/12/2026 (docs/DEPENDENCIES_PREFLIGHT.md). Versões fixas, sem intervalos.

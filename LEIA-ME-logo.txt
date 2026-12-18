@@ -1,0 +1,6 @@
+Logotipo com fundo transparente. Incremental sobre asvath-TUDO-final.zip.
+
+1) Extraia POR CIMA do projecto, mantendo os caminhos.
+2) APAGUE este ficheiro (um zip nao apaga):  apps/web/public/brand/asvath-logo.jpg
+   (se ficar, so o scripts/verify-site.mjs acusa; o build nao falha)
+3) git add -A ; git commit -m "feat: logotipo transparente" ; git push

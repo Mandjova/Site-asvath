@@ -63,8 +63,10 @@ export function Reveal({
         const setup = animate(el, hidden, { duration: 0 });
         let running: ReturnType<typeof animate> | null = null;
 
+        // Com a mascara fechada (clip-path 100%) o proprio elemento nunca conta como visivel para o IntersectionObserver e o
+        // reveal nao disparava (titulos de seccao invisiveis): observa-se o pai, que nao esta recortado.
         const stop = inView(
-          el,
+          mask ? (el.parentElement ?? el) : el,
           () => {
             el.dataset.reveal = "shown";
             running = animate(el, shown, { duration: mask ? 0.95 : 0.8, delay: delay / 1000, ease: EASE });

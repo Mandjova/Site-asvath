@@ -55,7 +55,7 @@ export default function SobrePage() {
           </Reveal>
           <Reveal delay={120}>
             <div className="logo-plate logo-plate-static">
-              <Image src="/brand/asvath-logo.jpg" alt="Logótipo ASVATH" width={1003} height={610} sizes="(min-width: 900px) 480px, 90vw" />
+              <Image src="/brand/asvath-logo-claro.png" alt="Logótipo ASVATH" width={865} height={472} sizes="(min-width: 900px) 480px, 90vw" />
             </div>
           </Reveal>
         </div>
