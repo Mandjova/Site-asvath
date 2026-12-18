@@ -52,7 +52,7 @@ export default function HomePage() {
             <div className="hero-art" data-rise style={rise(2)}>
               <ArchitectureArt />
               <div className="logo-plate layer" style={{ ["--d" as string]: -14 } as React.CSSProperties}>
-                <Image src="/brand/asvath-logo.jpg" alt="Logótipo ASVATH" width={1003} height={610} priority sizes="(min-width: 900px) 360px, 62vw" />
+                <Image src="/brand/asvath-logo-claro.png" alt="Logótipo ASVATH" width={865} height={472} priority sizes="(min-width: 900px) 360px, 62vw" />
               </div>
             </div>
           </div>
