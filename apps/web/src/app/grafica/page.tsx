@@ -1,7 +1,7 @@
 import { ParticleField } from "@/components/particles/ParticleField";
 import type { CSSProperties } from "react";
 import { Gallery } from "@/components/Gallery";
-import { PriceTable } from "@/components/PriceTable";
+import { Catalog } from "@/components/Catalog";
 import { Reveal } from "@/components/Reveal";
 import { ButtonLink, CtaBand, Section, SectionHead, rise } from "@/components/ui";
 import { audience, quoteHref } from "@/lib/site";
@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Gráfica — impressão e materiais promocionais",
-  description: "Impressão e materiais promocionais com bom acabamento. Preços de lona e vinil por metro quadrado e pedido de orçamento.",
+  description: "Gráfica ASVATH, no Namibe: impressão em lona e vinil, sublimação, carimbos, brindes, sinalização e design. Catálogo completo com preços em kwanzas e pedido de orçamento.",
   path: "/grafica",
 });
 
@@ -59,11 +59,19 @@ export default function GraficaPage() {
             <ul className="ruled">
               <li>
                 <h3 className="h3">Impressão</h3>
-                <p>Impressão com bom acabamento.</p>
+                <p>Lona e vinil por metro quadrado: vinil normal, fosco e perfurado.</p>
+              </li>
+              <li>
+                <h3 className="h3">Sublimação</h3>
+                <p>T-shirts, chapéus, coletes e outras peças personalizadas.</p>
               </li>
               <li>
                 <h3 className="h3">Materiais promocionais</h3>
-                <p>Materiais para dar visibilidade à sua marca.</p>
+                <p>Carimbos, agendas, canecas, cartões de visita, bandeiras, roll-ups e letreiros luminosos.</p>
+              </li>
+              <li>
+                <h3 className="h3">Design</h3>
+                <p>Flyers, logomarcas, capas, cartões e identidade visual.</p>
               </li>
             </ul>
           </Reveal>
@@ -72,13 +80,11 @@ export default function GraficaPage() {
 
       <Section theme="grafica-dark" id="precos" labelledBy="g-precos-title">
         <Reveal>
-          <SectionHead id="g-precos-title" eyebrow="Catálogo e preços" title="Materiais por metro quadrado.">
-            <p>Valores em kwanzas (Kz). Para outros trabalhos ou medidas, peça um orçamento.</p>
+          <SectionHead id="g-precos-title" eyebrow="Catálogo e preços" title={<>Tudo o que fazemos, <em>com preço</em>.</>}>
+            <p>Valores em kwanzas (Kz), por categoria. Para outros trabalhos ou medidas, peça um orçamento.</p>
           </SectionHead>
         </Reveal>
-        <Reveal delay={100}>
-          <PriceTable />
-        </Reveal>
+        <Catalog />
         <div className="section-cta">
           <ButtonLink href={quoteHref("grafica")}>Pedir orçamento</ButtonLink>
         </div>
